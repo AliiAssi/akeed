@@ -1,0 +1,23 @@
+{
+  "name": "akeed",
+  "private": true,
+  "description": "Reads supplier invoices from photos and marks every doubtful number",
+  "workspaces": [
+    "shared",
+    "ai",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local -c backend/wrangler.toml && wrangler dev -c backend/wrangler.toml -c ai/wrangler.toml --var ENVIRONMENT:development --port 8787",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "check": "npm run typecheck && npm test",
+    "secrets": "node --env-file=.env scripts/send-secrets.mjs"
+  },
+  "overrides": {
+    "typescript": "~6.0.3"
+  }
+}

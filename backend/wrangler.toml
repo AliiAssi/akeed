@@ -1,0 +1,50 @@
+# The API. Everything here is inside Cloudflare's free plan, which stops at its limits and never
+# charges. Only R2 could cost something, above 10 GB of photos.
+name = "akeed-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "akeed"
+database_id = "e7dd52d2-7c19-400e-9438-088f346b2d4f"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "akeed-live"
+
+# ai/, which has no address of its own
+[[services]]
+binding = "AI"
+service = "akeed-ai"
+
+[[queues.producers]]
+binding = "READS"
+queue = "akeed-reads"
+
+# A shop can upload a whole month at once: three are read at a time, the others wait their turn.
+[[queues.consumers]]
+queue = "akeed-reads"
+max_batch_size = 1
+max_batch_timeout = 0
+max_concurrency = 3
+max_retries = 2
+
+# The three invoices that a guest can try
+[[rules]]
+type = "Data"
+globs = ["**/*.png"]
+fallthrough = false
+
+# What else can be set: see src/core/config.ts. Never written here, but sent as secrets: JWT_SECRET,
+# PASSWORD_PEPPER, GOOGLE_CLIENT_ID and ALERTS_DISCORD_WEBHOOK_URL.
+[vars]
+ENVIRONMENT = "production"
+CORS_ORIGINS = ""

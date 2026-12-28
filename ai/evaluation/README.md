@@ -3,12 +3,11 @@
 It uses the app's own prompts, model client and flag rule, so it measures what we ship.
 
 ```bash
-cd ai
-uv run python evaluation/evaluate.py run gemini --data akeed_practice
-uv run python evaluation/evaluate.py report --data akeed_practice
+npm run evaluate -w ai run gemini -- --data akeed_practice
+npm run evaluate -w ai report -- --data akeed_practice
 ```
 
-Without `--data` it uses the 100. To add a model, add a line to `MODELS` in `evaluate.py`.
+Without `--data` it uses the 100. To add a model, add a line to `MODELS` in `evaluate.ts`.
 
 It tests one model alone, without the fallback of the app.
 
