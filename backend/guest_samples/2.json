@@ -1,0 +1,49 @@
+{
+  "invoice": {
+    "supplier": "Cedar Lane Paper & Packaging",
+    "invoice_number": "INV-1093",
+    "date": "2026-12-03",
+    "currency": "USD",
+    "lines": [
+      {
+        "description": "Brown paper bags, pack of 500",
+        "quantity": 4.0,
+        "unit_price": 18.0,
+        "discount": 0.0,
+        "line_total": 72.0
+      },
+      {
+        "description": "Receipt rolls, box of 50",
+        "quantity": 3.0,
+        "unit_price": 24.5,
+        "discount": 3.5,
+        "line_total": 70.0
+      },
+      {
+        "description": "Packing tape 48 mm",
+        "quantity": 12.0,
+        "unit_price": 1.25,
+        "discount": 0.0,
+        "line_total": 15.0
+      },
+      {
+        "description": "Gift boxes, medium",
+        "quantity": 10.0,
+        "unit_price": 2.3,
+        "discount": 0.0,
+        "line_total": 23.0
+      }
+    ],
+    "subtotal": 180.0,
+    "tax": 19.8,
+    "shipping": 5.0,
+    "rounding": 0.0,
+    "total": 204.8,
+    "total_lbp": 0.0
+  },
+  "flags": {},
+  "other_values": {},
+  "model": "gemini-3.5-flash-lite",
+  "seconds": 1.88,
+  "tokens": 3755
+}

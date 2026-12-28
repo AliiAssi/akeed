@@ -1,0 +1,38 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+.DS_Store
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.claude/
+.idea/
+.vscode/
+
+# Invoice photos and Excel files are private
+uploads/
+*.xlsx
+
+# Pictures and files are kept in Cloudflare R2 or on our computers, not here
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.heic
+*.pdf
+*.zip
+# The one exception: three small invented invoices that the guest page needs to work
+!backend/guest_samples/*.png
+
+# The test invoices with their answers, and the results of every try.
+# Final results go in ai/evaluation/final_results/, which is not ignored.
+ai/evaluation/akeed_practice/
+ai/evaluation/akeed_testset/
+ai/evaluation/results/
+
+backup/
+docs/
+next.steps.txt
