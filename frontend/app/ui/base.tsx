@@ -136,7 +136,7 @@ export function Field({ label, type = 'text', value, onChange, hint, error, doub
       <span className="ak-field-box">
         <input id={id} name={name} className={type === 'amount' ? 'number' : 'body'} type={type === 'amount' || (type === 'password' && see) ? 'text' : type} inputMode={type === 'amount' ? 'decimal' : undefined}
           dir={type === 'text' ? 'auto' : 'ltr'} value={own} disabled={disabled} autoComplete={autoComplete} aria-invalid={error ? true : undefined} aria-describedby={note ? id + 'n' : undefined} onChange={(e) => put(e.target.value)} />
-        {type === 'password' && <button type="button" className="ak-field-eye" aria-pressed={see} aria-label={say('Show password', 'إظهار كلمة المرور')} onClick={() => setSee(!see)}><Icon name="eye" size={20} /></button>}
+        {type === 'password' && <button type="button" className="ak-field-eye" aria-pressed={see} aria-label={say('Show password', 'إظهار كلمة السر')} onClick={() => setSee(!see)}><Icon name="eye" size={20} /></button>}
       </span>
       {doubt && !error && <Line state="doubt" height={10} weight={3} className="ak-field-wave" />}
       {note && <span id={id + 'n'} className="ak-field-note small">{error && <Icon name="alert" size={20} />}{note}</span>}

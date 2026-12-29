@@ -9,7 +9,7 @@ const login = (email: string, password: string) => post('login', { email, passwo
 test('register, login and me', async () => {
   expect((await post('register', NEW)).status).toBe(201);
   const { access_token, expires_in } = (await (await login(' new@IT.test ', PASSWORD)).json()) as Json;
-  expect(expires_in).toBe(86400);
+  expect(expires_in).toBe(30 * 24 * 3600);
   const me = await app.request('GET', '/api/v1/me', { headers: { Authorization: `Bearer ${access_token}` } });
   const text = await me.text();
   expect(JSON.parse(text)).toMatchObject({ email: 'new@it.test', role: 'accountant', name: 'New' });

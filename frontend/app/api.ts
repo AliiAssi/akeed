@@ -5,7 +5,7 @@ const API = `${import.meta.env.DEV ? 'http://localhost:8787' : 'https://akeed-ap
 
 /** `code` is ours, from the answer { error: { code, message, details } }. The page has its own words for each. */
 export class ApiError extends Error {
-  constructor(readonly code: string, readonly details?: Record<string, string>) { super(code); }
+  constructor(readonly code: string, readonly details?: unknown) { super(code); }
 }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -18,6 +18,26 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (answer.ok && body) return body as T;
   throw new ApiError(body?.error?.code ?? 'internal_error', body?.error?.details);
 }
+
+// ---------------------------------------------------------------- accounts
+
+export type Role = 'shop' | 'accountant';
+export interface User { id: number; email: string; name: string; role: Role; created_at: string }
+export interface SignedIn { access_token: string; expires_in: number; user: User; /** The account now opens with Google only. */ password_removed: boolean }
+export interface NewAccount { email: string; password: string; name: string; role: Role; shop_name?: string }
+export interface Shop { id: number; name: string }
+
+const wait = () => AbortSignal.timeout(20_000);
+const post = <T>(path: string, body: unknown) => call<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: wait() });
+
+export const signIn = (email: string, password: string) => post<SignedIn>('/auth/login', { email, password });
+export const signUp = (account: NewAccount) => post<SignedIn>('/auth/register', account);
+/** A person we do not know yet: ApiError "signup_needed". Then again, with the role. */
+export const signInWithGoogle = (id_token: string, role?: Role, shop_name?: string) => post<SignedIn>('/auth/google', { id_token, role, shop_name });
+/** null: Google sign-in is off. */
+export const googleClientId = () => call<{ google_client_id: string | null }>('/auth/config', { signal: wait() }).then((c) => c.google_client_id);
+/** The shops this person may see, with the counts of a month such as 2027-01. */
+export const listShops = (token: string, month: string) => call<Shop[]>(`/shops?month=${month}`, { headers: { Authorization: `Bearer ${token}` }, signal: wait() });
 
 // ---------------------------------------------------------------- guests
 

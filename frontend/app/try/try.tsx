@@ -39,7 +39,7 @@ export default function TryIt() {
   useLayoutEffect(() => {
     const paper = sampleOf(Number(new URLSearchParams(location.search).get('sample')));
     if (paper) go({ at: 'look', paper, since: 0 });
-    document.documentElement.classList.remove('has-sample'); // see FIRST_SCRIPT
+    document.documentElement.classList.remove('has-step'); // see FIRST_SCRIPT
   }, []);
   useEffect(() => { ask(); return () => reading.current?.abort(); }, []);
 
@@ -69,7 +69,7 @@ export default function TryIt() {
       await new Promise((r) => setTimeout(r, calm() ? 200 : 1000));
       if (!stop.signal.aborted) go({ at: 'check', paper: what, work: { state: { values, flags, confirmed: [] }, kept: [] }, saved, asked: 0 });
     } catch (e) {
-      const { code, details } = e instanceof ApiError ? e : new ApiError('internal_error');
+      const { code, details: about } = e instanceof ApiError ? e : new ApiError('internal_error'), details = about as { limit?: string; resets_at?: string } | undefined;
       if (!stop.signal.aborted) setProblem({ code: details?.limit === 'everybody' ? 'everybody' : code, until: details?.resets_at });
       go({ at: 'look', paper: what, since: 0 });
     }

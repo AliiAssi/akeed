@@ -1,7 +1,7 @@
 /* Try it. First the papers on the pink table, then the photo at the start and the work beside it. */
 .t-pick { padding: var(--space-3) var(--edge) var(--space-7); overflow: clip; --text-soft: var(--on-field); --line-control: var(--on-field); }
 /* a link to one sample: this page is not the first thing to see */
-.has-sample .t-pick { visibility: hidden; }
+.has-step .t-pick { visibility: hidden; }
 .t-pick-head h1 { font-size: clamp(42px, 6.4vw, 88px); line-height: 1.25; }
 .t-pick-head h1:focus-visible { outline: none; }
 .t-samples { display: flex; gap: var(--space-5); overflow-x: auto; margin-inline: calc(-1 * max(4vw, 16px)); padding: var(--space-5) max(4vw, 16px) var(--space-4); scroll-snap-type: x proximity; scrollbar-width: none; }

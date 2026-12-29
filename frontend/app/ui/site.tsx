@@ -1,5 +1,6 @@
 import { useSyncExternalStore, type ReactNode } from 'react';
 import { Choice, Logo } from './base';
+import { useSession } from '../session';
 import { useLang, useSay } from './core';
 
 // ---------------------------------------------------------------- what the visitor chose
@@ -7,7 +8,7 @@ const THEME = 'akeed-theme', LANG = 'akeed-lang';
 const keep = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* private window: the choice lasts for this page */ } };
 
 /** Runs before the first paint, so that the page never flashes in the wrong colours. */
-export const FIRST_SCRIPT = `(function(d){d.classList.add('js');if(/[?&]sample=[1-3]/.test(location.search))d.classList.add('has-sample');try{var t=localStorage.getItem('${THEME}');if(t==='light'||t==='dark')d.dataset.theme=t}catch(e){}})(document.documentElement)`;
+export const FIRST_SCRIPT = `(function(d){d.classList.add('js');if(/[?&](sample=[1-3]|role=[sa])/.test(location.search))d.classList.add('has-step');try{var t=localStorage.getItem('${THEME}');if(t==='light'||t==='dark')d.dataset.theme=t}catch(e){}})(document.documentElement)`;
 /** On the start page only: to the saved language, or to Arabic. */
 export const LANG_SCRIPT = `(function(){var l;try{l=localStorage.getItem('${LANG}')}catch(e){}location.replace(l==='en'?'/en/':'/ar/')})()`;
 
@@ -22,6 +23,11 @@ const theme = {
     listeners.forEach((on) => on());
   },
 };
+const DARK = '(prefers-color-scheme: dark)';
+const watchDark = (on: () => void) => { const q = matchMedia(DARK), stop = theme.subscribe(on); q.addEventListener('change', on); return () => { stop(); q.removeEventListener('change', on); }; };
+/** For what our colours do not reach, such as Google's button. */
+export const useDark = () => useSyncExternalStore(watchDark, () => (theme.get() === 'system' ? matchMedia(DARK).matches : theme.get() === 'dark'), () => false);
+
 function ThemeChoice() {
   const say = useSay(), now = useSyncExternalStore(theme.subscribe, theme.get, () => 'system');
   return <Choice kind="switch" label={say('Colours', 'الألوان')} value={now} onChange={(t) => theme.set(t as Theme)} options={[{ value: 'system', label: say('System', 'حسب الجهاز') }, { value: 'light', label: say('Light', 'فاتح') }, { value: 'dark', label: say('Dark', 'داكن') }]} />;
@@ -31,13 +37,14 @@ function ThemeChoice() {
 export interface SiteFrameProps {
   /** The page without its language: "" for home, "try/" for Try it. */
   path?: string;
+  className?: string;
   /** Stands on the pink block, together with the header. */
   field?: ReactNode;
   children?: ReactNode;
 }
 /** Header and footer of the public pages. */
-export function SiteFrame({ path = '', field, children }: SiteFrameProps) {
-  const say = useSay(), lang = useLang(), other = say('ar', 'en');
+export function SiteFrame({ path = '', className = '', field, children }: SiteFrameProps) {
+  const say = useSay(), lang = useLang(), other = say('ar', 'en'), signedIn = useSession();
   const link = (to: string, en: string, ar: string, className?: string) => <a className={className} href={`/${lang}/${to}`}>{say(en, ar)}</a>;
   const head = (
     <header className="ak-site-head">
@@ -46,12 +53,12 @@ export function SiteFrame({ path = '', field, children }: SiteFrameProps) {
         {link('try/', 'Try it', 'جرّبه', 'ak-hide-phone')}
         {link('accuracy/', 'Accuracy', 'الدقّة', 'ak-hide-phone')}
         <a href={`/${other}/${path}`} lang={other} dir={say('rtl', 'ltr')} onClick={() => keep(LANG, other)}>{say('العربية', 'English')}</a>
-        {link('sign-in/', 'Sign in', 'الدخول')}
+        {signedIn ? link('app/', 'Open Akeed', 'افتح أكيد') : link('sign-in/', 'Sign in', 'الدخول')}
       </nav>
     </header>
   );
   return (
-    <div className="ak-site">
+    <div className={`ak-site ${className}`}>
       {field ? <div className="ak-site-field">{head}</div> : head}
       <main>{field && <div className="ak-site-field">{field}</div>}{children}</main>
       <footer className="ak-site-foot ak-stage">

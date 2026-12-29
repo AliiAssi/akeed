@@ -8,7 +8,8 @@ const DEFAULTS = {
   CORS_ORIGINS: '',
 
   JWT_SECRET: '',
-  JWT_EXPIRES_MIN: 1440,
+  // How long a phone stays signed in: 30 days.
+  JWT_EXPIRES_MIN: 43_200,
   // Mixed into every password, so that a stolen database is not enough to guess them. If it is
   // lost or changed, nobody can sign in with a password any more.
   PASSWORD_PEPPER: '',

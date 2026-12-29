@@ -7,7 +7,7 @@ yellow instead of saving it quietly, and gives the approved ones to the website 
 |---|---|
 | `backend/` | The API: accounts, shops, invoices, corrections, approval, guests. Has the database. |
 | `ai/` | Photo in, values and yellow marks out. No database and no address: only `backend/` can call it. |
-| `frontend/` | The website, in Arabic and English: the home page and Try it. Not online yet. |
+| `frontend/` | The website, in Arabic and English: home, Try it, sign up and sign in. Not online yet. |
 | `ai/evaluation/` | The test invoices, and the script that measures the reading. |
 | `shared/` | What they all need: the invoice, exact money, the maths of the yellow marks, and what an answer changes. |
 

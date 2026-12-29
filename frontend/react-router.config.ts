@@ -3,5 +3,5 @@ import type { Config } from '@react-router/dev/config';
 // No server: the public pages become HTML files when we build.
 export default {
   ssr: false,
-  prerender: ['/', '/ar/', '/en/', '/ar/try/', '/en/try/'],
+  prerender: ['/', ...['', 'try/', 'sign-in/', 'sign-up/', 'app/'].flatMap((page) => [`/ar/${page}`, `/en/${page}`])],
 } satisfies Config;

@@ -156,6 +156,8 @@ html:not(.js) .ak-js, .js .ak-nojs { display: none !important; }
 .ak-site-head nav, .ak-site-foot nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
 .ak-site-head a, .ak-site-foot a { display: inline-flex; align-items: center; min-block-size: var(--control); text-decoration: none; }
 .ak-site :is(.ak-site-head nav, .ak-site-foot) a:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.ak-site-head nav { flex-wrap: nowrap; white-space: nowrap; }
+@media (max-width: 380px) { .ak-site-head { gap: var(--space-2); } .ak-site-head nav { gap: 0 var(--space-3); } .ak-site-head .ak-logo { block-size: 28px; inline-size: auto; } }
 .ak-site-foot { padding: var(--space-7) var(--edge) var(--space-6); display: grid; gap: var(--space-5); --accent: var(--on-stage); --on-accent: var(--stage); }
 .ak-site-foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-4) var(--space-6); }
 .ak-site-foot .ak-choice--switch { background: color-mix(in srgb, var(--on-stage) 14%, transparent); }
