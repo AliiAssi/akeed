@@ -1,0 +1,89 @@
+/* The values of the design system. Other files use only these names. */
+/* light-dark() follows the phone. A choice in the footer sets data-theme and wins. */
+:root { color-scheme: light dark; }
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+:root {
+  --surface: light-dark(#ffffff, #1f0510);
+  --surface-2: light-dark(#ffe6f1, #320a1c);
+  --surface-raised: light-dark(#ffffff, #3d0f24);
+  --field: light-dark(#ffb8d9, #4a0a24);
+  --on-field: light-dark(#4a0a24, #ffb8d9);
+  --field-doubt: light-dark(#c42b00, #ff6a40);
+  --stage: light-dark(#35071a, #12020a);
+  --on-stage: #ffe6f1;
+  --text: light-dark(#35071a, #ffe6f1);
+  --text-soft: light-dark(#7a5163, #d9a9bf);
+  --line: light-dark(#efcadb, #5e2440);
+  --line-control: light-dark(#a5637f, #b0718d);
+  --accent: light-dark(#4a0a24, #ffb8d9);
+  --on-accent: light-dark(#ffe6f1, #35071a);
+  --accent-text: light-dark(#4a0a24, #ffb8d9);
+  --doubt: light-dark(#ff4a1c, #ff6a40);
+  --on-doubt: light-dark(#35071a, #1f0510);
+  --doubt-line: light-dark(#e03a0c, #ff6a40);
+  --doubt-text: light-dark(#ad2905, #ff9d82);
+  --recorded: light-dark(#4a0a24, #ffb8d9);
+  --on-recorded: light-dark(#ffe6f1, #35071a);
+  --recorded-text: light-dark(#35071a, #ffe6f1);
+  --danger: light-dark(#b8002e, #ff8fa3);
+  --on-danger: light-dark(#ffffff, #35071a);
+  --danger-text: light-dark(#b8002e, #ff8fa3);
+  --focus: light-dark(#4a0a24, #ffb8d9);
+  --shadow-over: 0 24px 64px light-dark(rgba(53,7,26,0.28), rgba(0,0,0,0.6));
+}
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 80px;
+  --section: 144px;
+  --touch: 52px;
+  --control: 44px;
+  --reading: 640px;
+  --page: 1240px;
+  --edge: max(4vw, 16px, calc((100% - var(--page)) / 2));
+  --line-weight: 5px;
+  --radius-control: 26px;
+  --radius-panel: 32px;
+  --radius-photo: 6px;
+  --radius-square: 3px;
+  --time-fast: 120ms;
+  --time-base: 240ms;
+  --time-slow: 900ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-settle: cubic-bezier(0.3, 1.7, 0.4, 1);
+  --layer-stick: 10;
+  --layer-bar: 20;
+  --layer-toast: 30;
+  --font-title: "Kufam", "Alexandria", system-ui, sans-serif;
+  --font-text: "Alexandria", system-ui, sans-serif;
+}
+@font-face {
+  font-family: "Kufam";
+  src: url(./fonts/Kufam.woff2) format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Alexandria";
+  src: url(./fonts/Alexandria.woff2) format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+.display { font-family: var(--font-title); font-size: 76px; line-height: 88px; font-weight: 800; }
+.display-phone { font-family: var(--font-title); font-size: 42px; line-height: 54px; font-weight: 800; }
+.title { font-family: var(--font-title); font-size: 34px; line-height: 46px; font-weight: 800; }
+.heading { font-family: var(--font-text); font-size: 23px; line-height: 34px; font-weight: 700; }
+.lead { font-family: var(--font-text); font-size: 20px; line-height: 34px; font-weight: 400; }
+.body { font-family: var(--font-text); font-size: 17px; line-height: 30px; font-weight: 400; }
+.label { font-family: var(--font-text); font-size: 16px; line-height: 24px; font-weight: 600; }
+.small { font-family: var(--font-text); font-size: 15px; line-height: 24px; font-weight: 400; }
+.number-xl { font-family: var(--font-title); font-size: 60px; line-height: 68px; font-weight: 800; }
+.number-l { font-family: var(--font-title); font-size: 36px; line-height: 46px; font-weight: 800; }
+.number { font-family: var(--font-text); font-size: 18px; line-height: 28px; font-weight: 600; }
+@media (max-width: 1023px) { .display { font-size: 42px; line-height: 54px; } }
