@@ -16,7 +16,7 @@ function sample(id: number, photo: string, { invoice: i }: typeof one): Sample {
     invoice: {
       supplier: i.supplier, number: i.invoice_number, date: i.date.split('-').map(Number).reverse().join('/'), currency: i.currency,
       total: String(i.total), totalLbp: i.total_lbp ? String(i.total_lbp) : undefined, subtotal: String(i.subtotal), vat: String(i.tax),
-      lines: i.lines.map((l) => ({ name: l.description, quantity: String(l.quantity), price: String(l.unit_price), total: String(l.line_total) })),
+      lines: i.lines.map((l) => ({ name: l.description, quantity: String(l.quantity), price: String(l.unit_price), discount: l.discount ? String(l.discount) : undefined, total: String(l.line_total) })),
     },
   };
 }

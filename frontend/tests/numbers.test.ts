@@ -21,6 +21,7 @@ test('people may type both kinds of digits', () => {
   expect(clean('١٬٢٣٤٫٥٠')).toBe('1234.50');
   expect(clean('1,234.50')).toBe('1234.50');
   expect(arabicDigits('27.50')).toBe('٢٧٫٥٠');
+  expect(['16,5', '16,50', '١٦,٥٠', '1,250,000', '14,901', '14.901.750', '0,0333'].map(clean)).toEqual(['16.5', '16.50', '16.50', '1250000', '14901', '14901750', '0.0333']);
 });
 
 test('Arabic plurals', () => {

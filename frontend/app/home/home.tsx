@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { publicMeta } from '../meta';
 import { Button, Icon } from '../ui/base';
 import { useLang, useMotion, useSay } from '../ui/core';
 import { Digit, READINGS } from '../ui/digit';
@@ -11,18 +12,9 @@ import { Story } from './story';
 import { ThreeToTry } from './try';
 import { TwoPeople } from './two';
 
-const ADDRESS = 'https://akeed.pages.dev';
-export function meta({ location }: { location: { pathname: string } }) {
-  const ar = !location.pathname.startsWith('/en');
-  const title = ar ? 'أكيد: يقرأ فواتير المورّدين، ويسأل عندما لا يكون الرقم واضحاً' : 'Akeed: reads supplier invoices, asks when a number is not clear';
-  const text = ar ? 'يقرأ أكيد فواتير مورّديك الورقية ويحوّلها إلى قيود محاسبية مرتّبة. وعندما لا يكون الرقم واضحاً، يسألك بدل أن يخمّن.' : 'Akeed reads the paper invoices of your suppliers into clean accounting entries. When a number is not clear, it asks you instead of guessing.';
-  const page = (lang: string) => `${ADDRESS}/${lang}/`;
-  return [
-    { title }, { name: 'description', content: text }, { property: 'og:title', content: title }, { property: 'og:description', content: text },
-    { tagName: 'link', rel: 'canonical', href: page(ar ? 'ar' : 'en') },
-    { tagName: 'link', rel: 'alternate', hrefLang: 'ar', href: page('ar') }, { tagName: 'link', rel: 'alternate', hrefLang: 'en', href: page('en') }, { tagName: 'link', rel: 'alternate', hrefLang: 'x-default', href: `${ADDRESS}/` },
-  ];
-}
+export const meta = publicMeta('',
+  ['Akeed: reads supplier invoices, asks when a number is not clear', 'Akeed reads the paper invoices of your suppliers into clean accounting entries. When a number is not clear, it asks you instead of guessing.'],
+  ['أكيد: يقرأ فواتير المورّدين، ويسأل عندما لا يكون الرقم واضحاً', 'يقرأ أكيد فواتير مورّديك الورقية ويحوّلها إلى قيود محاسبية مرتّبة. وعندما لا يكون الرقم واضحاً، يسألك بدل أن يخمّن.']);
 
 export default function Home() {
   return (

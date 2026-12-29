@@ -87,6 +87,14 @@ test('answering one of two doubts in a part leaves the other', () => {
   expect(applyEdit(before, values(), []).flags.map((flag) => flag.other_values)).toEqual([{ shipping: 2 }]);
 });
 
+test('what only the second read could see stays on offer while other parts are answered', () => {
+  const unread: FlagDTO = { part: 'date', reasons: ['unreadable'], other_values: { date: '2027-01-24' } };
+  const before = { ...state([doubt('supplier'), unread]), values: values({ date: null }) };
+  const after = applyEdit(before, values({ date: null, supplier: 'Other' }), []);
+  expect(after.flags).toEqual([unread]);
+  expect(applyEdit(after, values({ date: '2027-01-24', supplier: 'Other' }), []).flags).toEqual([]);
+});
+
 test('a typing mistake that breaks the maths is asked about', () => {
   const after = applyEdit(state([doubt('totals', { total: 38.8 })]), values({ total: '83.3' }), []);
   expect(parts(after)).toEqual({ totals: ['maths'] });

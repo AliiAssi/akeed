@@ -20,7 +20,7 @@ function OneToTry({ sample: { id, photo, invoice: v } }: { sample: Sample }) {
   const read = (
     <div className="h-try-read">
       <p className="heading"><bdi>{v.supplier}</bdi></p><p className="small"><bdi dir="ltr">{v.date}</bdi></p>
-      <ul className="small">{v.lines.map((l) => <li key={l.name}><bdi>{l.name}</bdi><bdi dir="ltr">{l.quantity} × {formatNumber(l.price)}</bdi></li>)}</ul>
+      <ul className="small">{v.lines.map((l) => <li key={l.name}><bdi>{l.name}</bdi><bdi dir="ltr">{l.quantity} × {formatNumber(l.price)}{l.discount && ` − ${formatNumber(l.discount)}`}</bdi></li>)}</ul>
       <Money value={v.total} size="l" />
     </div>
   );

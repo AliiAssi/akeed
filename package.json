@@ -12,7 +12,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "wrangler d1 migrations apply DB --local -c backend/wrangler.toml && wrangler dev -c backend/wrangler.toml -c ai/wrangler.toml --var ENVIRONMENT:development --port 8787",
+    "dev": "wrangler d1 migrations apply DB --local -c backend/wrangler.toml && wrangler dev -c backend/wrangler.toml -c ai/wrangler.toml --var ENVIRONMENT:development --var CORS_ORIGINS:http://localhost:5173 --port 8787",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "check": "npm run typecheck && npm test",

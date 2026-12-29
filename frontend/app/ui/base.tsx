@@ -1,6 +1,6 @@
 import type * as React from 'react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { useLang, useMotion, useSay, useStill, useWidth, wavePath, wordPath, formatNumber, clean, arabicDigits, type Lang } from './core';
+import { useLang, useMotion, useSay, useStill, useWidth, wavePath, wordPath, formatNumber, type Lang } from './core';
 import { WORDS } from './shapes';
 
 // ---------------------------------------------------------------- Line
@@ -129,12 +129,12 @@ export function Field({ label, type = 'text', value, onChange, hint, error, doub
   const id = useId(), say = useSay(), [own, setOwn] = useState(value ?? ''), [see, setSee] = useState(false);
   useEffect(() => { if (value !== undefined) setOwn(value); }, [value]);
   const note = error ?? doubt ?? hint;
-  const put = (v: string) => { const x = type === 'amount' ? clean(v) : v; setOwn(x); onChange?.(x); };
+  const put = (v: string) => { setOwn(v); onChange?.(v); };
   return (
     <div className={`ak-field ak-field--${size} ${error ? 'is-error' : doubt ? 'is-doubt' : ''}`}>
       <label className="label" htmlFor={id}>{label}</label>
       <span className="ak-field-box">
-        <input id={id} name={name} className={type === 'amount' ? 'number' : 'body'} type={type === 'amount' || type === 'date' ? 'text' : type === 'password' && see ? 'text' : type} inputMode={type === 'amount' ? 'decimal' : type === 'date' ? 'numeric' : undefined}
+        <input id={id} name={name} className={type === 'amount' ? 'number' : 'body'} type={type === 'amount' || (type === 'password' && see) ? 'text' : type} inputMode={type === 'amount' ? 'decimal' : undefined}
           dir={type === 'text' ? 'auto' : 'ltr'} value={own} disabled={disabled} autoComplete={autoComplete} aria-invalid={error ? true : undefined} aria-describedby={note ? id + 'n' : undefined} onChange={(e) => put(e.target.value)} />
         {type === 'password' && <button type="button" className="ak-field-eye" aria-pressed={see} aria-label={say('Show password', 'إظهار كلمة المرور')} onClick={() => setSee(!see)}><Icon name="eye" size={20} /></button>}
       </span>
@@ -256,4 +256,3 @@ export function EmptyState({ kind = 'empty', title, children, action }: EmptySta
     </div>
   );
 }
-export { arabicDigits };

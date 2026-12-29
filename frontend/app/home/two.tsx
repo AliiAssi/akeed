@@ -53,6 +53,6 @@ function Photo({ lens }: { lens: boolean }) {
   const say = useSay(), m = useMotion(), mouse = useSyncExternalStore(watchMouse, () => matchMedia(MOUSE).matches, () => false);
   const alt = say('The paper invoice, in Arabic', 'صورة الفاتورة الورقية');
   if (!lens) return <img src={photo} alt={alt} {...PHOTO} loading="lazy" />;
-  const plain = <PhotoView src={photo} alt={alt} kind="stage" />;
+  const plain = <PhotoView src={photo} alt={alt} {...PHOTO} kind="stage" />;
   return m && mouse ? <Suspense fallback={<img src={photo} alt={alt} {...PHOTO} />}><FocusLens src={photo} alt={alt} aspectRatio="960 / 1240" radius={6} width={420} /></Suspense> : plain;
 }

@@ -1,4 +1,5 @@
-import type { FlagReason, InvoiceValues, Line, OtherValues } from '@akeed/shared/invoice';
+import type { Flag, InvoiceState } from '@akeed/shared/checks';
+import type { InvoiceValues, Line } from '@akeed/shared/invoice';
 import type { Money } from '@akeed/shared/money';
 import type { Reading } from '@akeed/shared/reading';
 
@@ -14,13 +15,8 @@ export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 export type ValuesDTO = InvoiceValues<Money>;
 export type LineDTO = Line<Money>;
 
-/** One yellow part: "date", "totals", "line 2", "line list"... */
-export interface FlagDTO {
-  part: string;
-  reasons: FlagReason[];
-  /** What the second read saw, to offer as a choice. */
-  other_values: OtherValues;
-}
+export type FlagDTO = Flag;
+export type InvoiceStateDTO = InvoiceState;
 
 /** The AI service's answer. */
 export interface ReadingDTO {
@@ -28,14 +24,6 @@ export interface ReadingDTO {
   flags: FlagDTO[];
   model: string;
   raw: Reading;
-}
-
-/** The part of an invoice that changes when a person works on it. */
-export interface InvoiceStateDTO {
-  values: ValuesDTO;
-  flags: FlagDTO[];
-  /** Parts where a person said "yes, this is what the page says". */
-  confirmed: string[];
 }
 
 export interface InvoiceDTO extends InvoiceStateDTO {

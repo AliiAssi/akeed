@@ -47,4 +47,5 @@ fallthrough = false
 # PASSWORD_PEPPER, GOOGLE_CLIENT_ID and ALERTS_DISCORD_WEBHOOK_URL.
 [vars]
 ENVIRONMENT = "production"
-CORS_ORIGINS = ""
+# The website. No other page may call the API from a browser.
+CORS_ORIGINS = "https://akeed.pages.dev"

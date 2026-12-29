@@ -1,3 +1,4 @@
+import { westernDigits } from '@akeed/shared/text';
 import type * as React from 'react';
 import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 
@@ -72,8 +73,13 @@ export const plus = (list: string[], sign = 1n) => {
   return fromUnits(list.reduce((s, v) => { const [n, k] = units(v); return s + n * 10n ** BigInt(d - k); }, 0n) * sign, d);
 };
 export const same = (a: string, b: string) => isNumber(a) && isNumber(b) && plus([a]) === plus([b]);
-/** ١٢٣ and 123, with or without marks for thousands, to plain 123.45 */
-export const clean = (v: string) => v.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x660)).replace(/[,٬\s]/g, '').replace('٫', '.');
+/** ١٢٣ and 123, with or without marks for thousands, to plain 123.45. In Lebanon 16,50 is often 16.50. */
+export function clean(typed: string) {
+  let v = westernDigits(typed).replace(/[٬\s]/g, '').replaceAll('٫', '.').replace('−', '-');
+  if (/^[+-]?\d*,(\d{1,2}|\d{4})$/.test(v)) v = v.replace(',', '.'); // three digits after it: thousands
+  if (v.split('.').length > 2) v = v.replaceAll('.', ''); // 14.901.750
+  return v.replaceAll(',', '');
+}
 export const arabicDigits = (v: string) => v.replace(/\d/g, (c) => String.fromCharCode(0x660 + +c)).replace('.', '٫');
 
 export function formatNumber(v: string, min = 2) {
@@ -112,3 +118,7 @@ export function wordPath(W: any, { d = 0, amp = 0, phase = 0, waves = 2 }) {
   }
   return s;
 }
+
+/** 2027-01-14 as 14/01/2027, and in words. */
+export const shortDate = (iso: string) => iso.split('-').reverse().join('/');
+export const longDate = (iso: string, lang: Lang) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-LB-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));

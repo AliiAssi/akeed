@@ -1,7 +1,8 @@
 import type * as React from 'react';
-import { useEffect, useRef, useState } from 'react';
-import { useSay, useLang, plural, times, plus, same, isNumber, formatNumber, clean, arabicDigits } from './core';
-import { Button, Choice, DoubtMark, Field, Icon, Line, Money, StatusChip } from './base';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { InvoiceValues } from '@akeed/shared/invoice';
+import { useSay, useLang, plural, same, formatNumber, shortDate } from './core';
+import { Button, Icon, Line, Money, StatusChip } from './base';
 import { monthName } from './frames';
 
 // ---------------------------------------------------------------- PhotoInput
@@ -47,135 +48,101 @@ export function UploadList({ items, onRetry, onRemove }: UploadListProps) {
 }
 
 // ---------------------------------------------------------------- PhotoView
-export interface PhotoViewProps { src?: string; alt: string; kind?: 'top' | 'strip' | 'stage' | 'small'; state?: 'shown' | 'loading' | 'deleted' | 'problem'; children?: React.ReactNode }
-export function PhotoView({ src, alt, kind = 'top', state = 'shown', children }: PhotoViewProps) {
-  const say = useSay(), [zoom, setZoom] = useState(1), [turn, setTurn] = useState(0), [at, setAt] = useState({ x: 0, y: 0 }), from = useRef<{ x: number; y: number } | null>(null);
-  const z = (n: number) => { const v = Math.min(4, Math.max(1, zoom * n)); setZoom(v); if (v === 1) setAt({ x: 0, y: 0 }); };
+export interface PhotoViewProps { src?: string; alt: string; width: number; height: number; kind?: 'top' | 'stage'; state?: 'shown' | 'loading' | 'deleted' | 'problem' }
+/** `top` fills the width and scrolls, `stage` shows the whole page. Both can be made larger, moved and turned. */
+export function PhotoView({ src, alt, width, height, kind = 'top', state = 'shown' }: PhotoViewProps) {
+  const say = useSay(), box = useRef<HTMLDivElement>(null), [zoom, setZoom] = useState(1), [turn, setTurn] = useState(0);
+  const lies = turn % 180 !== 0, w = lies ? height : width, h = lies ? width : height;
+  const middle = useRef<{ x: number; y: number }>(undefined);
+  // the point that was in the middle stays there
+  const resize = (to: number) => {
+    const b = box.current!;
+    middle.current = { x: (b.scrollLeft + b.clientWidth / 2) / b.scrollWidth, y: (b.scrollTop + b.clientHeight / 2) / b.scrollHeight };
+    setZoom(Math.min(5, Math.max(1, to)));
+  };
+  useLayoutEffect(() => {
+    const b = box.current, m = middle.current;
+    if (b && m) b.scrollTo(m.x * b.scrollWidth - b.clientWidth / 2, m.y * b.scrollHeight - b.clientHeight / 2);
+  }, [zoom]);
+  if (state !== 'shown' || !src)
+    return <figure className={`ak-photo ak-stage ak-photo--${kind}`}><div className="ak-photo-none"><Line state={state === 'loading' ? 'reading' : 'broken'} length={96} height={22} /><p className="label">{state === 'loading' ? say('Loading the photo', 'تحميل الصورة') : state === 'deleted' ? say('The photo was deleted. The numbers are still here.', 'حُذفت الصورة. الأرقام ما زالت هنا.') : say('The photo did not load.', 'لم تُحمّل الصورة.')}</p></div></figure>;
   return (
     <figure className={`ak-photo ak-stage ak-photo--${kind}`}>
-      {state === 'shown' && src ? (
-        <div className="ak-photo-box" style={{ touchAction: zoom > 1 ? 'none' : 'pan-y', cursor: zoom > 1 ? 'grab' : undefined }}
-          onPointerDown={(e) => { if (zoom > 1 && !(e.target as Element).closest('button')) { from.current = { x: e.clientX - at.x, y: e.clientY - at.y }; e.currentTarget.setPointerCapture(e.pointerId); } }}
-          onPointerMove={(e) => { if (from.current) setAt({ x: e.clientX - from.current.x, y: e.clientY - from.current.y }); }} onPointerUp={() => (from.current = null)} onPointerCancel={() => (from.current = null)}
-          onDoubleClick={() => z(zoom > 1 ? 0 : 2.2)}>
-          <img src={src} alt={alt} draggable={false} style={{ transform: `translate(${at.x}px,${at.y}px) scale(${zoom * (turn % 180 ? 0.74 : 1)}) rotate(${turn}deg)` }} />
-          {children}
-        </div>
-      ) : (
-        <div className="ak-photo-none"><Line state={state === 'loading' ? 'reading' : 'broken'} length={96} height={22} /><p className="label">{state === 'loading' ? say('Loading the photo', 'تحميل الصورة') : state === 'deleted' ? say('The photo was deleted. The numbers are still here.', 'حُذفت الصورة. الأرقام ما زالت هنا.') : say('The photo did not load.', 'لم تُحمّل الصورة.')}</p></div>
-      )}
-      {kind !== 'small' && state === 'shown' && (
-        <figcaption className="ak-photo-tools" dir="ltr">
-          <button type="button" className="ak-iconbtn" aria-label={say('Smaller', 'تصغير')} aria-disabled={zoom === 1} onClick={() => z(1 / 1.5)}><Icon name="minus" /></button>
-          <button type="button" className="ak-iconbtn" aria-label={say('Larger', 'تكبير')} onClick={() => z(1.5)}><Icon name="plus" /></button>
-          <button type="button" className="ak-iconbtn" aria-label={say('Turn', 'تدوير')} onClick={() => setTurn(turn + 90)}><Icon name="turn" /></button>
-        </figcaption>
-      )}
+      <div ref={box} className="ak-photo-box" dir="ltr" tabIndex={0} role="group" aria-label={say('The photo. It can be scrolled.', 'الصورة. يمكن تحريكها.')}
+        onPointerMove={(e) => { if (e.pointerType === 'mouse' && e.buttons === 1) e.currentTarget.scrollBy(-e.movementX, -e.movementY); }} onDoubleClick={() => resize(zoom > 1 ? 1 : 2.2)}>
+        <div className="ak-photo-page" style={{ '--ratio': w / h, '--zoom': zoom }}><img src={src} alt={alt} width={width} height={height} draggable={false} style={{ inlineSize: `${(width / w) * 100}%`, transform: `translate(-50%,-50%) rotate(${turn}deg)` }} /></div>
+      </div>
+      <figcaption className="ak-photo-tools" dir="ltr">
+        <button type="button" className="ak-iconbtn" aria-label={say('Smaller', 'تصغير')} aria-disabled={zoom === 1} onClick={() => resize(zoom / 1.5)}><Icon name="minus" /></button>
+        <button type="button" className="ak-iconbtn" aria-label={say('Larger', 'تكبير')} aria-disabled={zoom === 5} onClick={() => resize(zoom * 1.5)}><Icon name="plus" /></button>
+        <button type="button" className="ak-iconbtn" aria-label={say('Turn', 'تدوير')} onClick={() => setTurn((turn + 90) % 360)}><Icon name="turn" /></button>
+      </figcaption>
     </figure>
   );
 }
 
 // ---------------------------------------------------------------- ReadingProgress
-export interface ReadingProgressProps { since: number; done?: boolean; children?: React.ReactNode }
+export interface ReadingProgressProps { since: number; done?: boolean; children: (seconds: number) => React.ReactNode }
 /** Honest waiting: a moving line, the real seconds, no invented percentage. */
 export function ReadingProgress({ since, done, children }: ReadingProgressProps) {
-  const say = useSay(), [now, set] = useState(() => Date.now());
+  const say = useSay(), [now, set] = useState(since);
   useEffect(() => { if (done) return; const t = setInterval(() => set(Date.now()), 1000); return () => clearInterval(t); }, [done]);
   const s = Math.max(0, Math.round((now - since) / 1000));
   return (
     <div className="ak-reading">
-      <Line state={done ? 'sure' : 'reading'} height={36} weight={6} />
-      <div className="ak-reading-t"><p className="heading" role="status">{done ? say('The invoice is ready', 'أصبحت الفاتورة جاهزة') : say('Akeed reads it twice', 'أكيد يقرأها مرتين')}</p>{!done && <bdi dir={say('ltr', 'rtl')} className="number ak-soft" aria-hidden="true">{say(`${s} s`, `${s} ث`)}</bdi>}</div>
-      {!done && <p className="body ak-soft">{s >= 60 ? say('It is taking longer than usual.', 'الأمر يستغرق وقتاً أطول من المعتاد.') : say('You can leave this page. We go on reading.', 'يمكنك مغادرة الصفحة. نتابع القراءة وحدنا.')}</p>}
-      {children}
+      <Line state={done ? 'sure' : 'reading'} height={64} weight={9} />
+      <div className="ak-reading-t">{children(s)}{!done && <bdi dir={say('ltr', 'rtl')} className="number-l" aria-hidden="true">{say(`${s} s`, `${s} ث`)}</bdi>}</div>
     </div>
   );
 }
 
-// ---------------------------------------------------------------- QuestionCard
-export interface QuestionCardProps {
-  question: string; values: string[]; onAnswer?: (value: string) => void; onLater?: () => void; saving?: boolean;
-  /** The row on the paper. `asks` is the part in doubt. Leave out for questions without a sum. */
-  row?: { quantity?: string; price?: string; total?: string; asks: 'quantity' | 'price' | 'total' };
-}
-export function QuestionCard({ question, values, row, onAnswer, onLater, saving }: QuestionCardProps) {
-  const say = useSay(), [pick, setPick] = useState<string>(), [hover, setHover] = useState<string>(), [typing, setTyping] = useState(false), [own, setOwn] = useState('');
-  const sum = (v?: string) => {
-    if (!row || !isNumber(v)) return null;
-    const q = row.asks === 'quantity' ? v : row.quantity, p = row.asks === 'price' ? v : row.price, t = row.asks === 'total' ? v : row.total;
-    if (!isNumber(q) || !isNumber(p) || !isNumber(t)) return null;
-    return { q, p, t, makes: times(q, p), fits: same(times(q, p), t) };
-  };
-  const fit = values.filter((v) => sum(v)?.fits), suggested = fit.length === 1 ? fit[0] : undefined;
-  const shown = pick ?? hover ?? (typing ? clean(own) : undefined), now = sum(shown), number = values.every(isNumber);
-  const slot = (part: string, v?: string) => (row?.asks === part ? (shown && isNumber(shown) ? <b>{part === 'quantity' ? shown : formatNumber(shown)}</b> : <span className="ak-q" aria-label={say('not clear', 'غير واضح')}>{say('?', '؟')}</span>) : <span>{v ? (part === 'quantity' ? v : formatNumber(v)) : '–'}</span>);
-  const choose = (v: string) => { setPick(v); onAnswer?.(v); };
-  return (
-    <section className="ak-ask">
-      <Line state={now?.fits || (pick && !row) ? 'sure' : 'doubt'} height={44} weight={6} className="ak-ask-line" />
-      <h2 className="heading">{question}</h2>
-      {row && <p className="ak-sum number-l" dir="ltr">{slot('quantity', row.quantity)}<i>×</i>{slot('price', row.price)}<i>=</i>{slot('total', row.total)}</p>}
-      {row && <p className="body ak-ask-why" role="status">{now ? (now.fits ? say('fits the paper', 'مطابق للورقة') : <>{say('makes ', 'يساوي ')}<bdi dir="ltr">{formatNumber(now.makes)}</bdi>{say(', the paper says ', '، والمكتوب ')}<bdi dir="ltr">{formatNumber(now.t)}</bdi></>) : suggested ? <><bdi dir="ltr">{suggested}</bdi>{say(' fits the total of the line', ' يطابق مجموع السطر')}</> : say('The number is not clear on the photo.', 'الرقم غير واضح في الصورة.')}</p>}
-      {typing ? (
-        <form className="ak-ask-own" onSubmit={(e) => { e.preventDefault(); if (own) choose(number ? clean(own) : own); }}>
-          <Field label={number ? say('Type the number', 'اكتب الرقم') : say('Type it', 'اكتبه')} type={number ? 'amount' : 'text'} value={own} onChange={(v) => { setOwn(v); setPick(undefined); }} />
-          <div className="ak-row"><Button kind="primary" busy={saving} onClick={() => own && choose(number ? clean(own) : own)}>{say('Save', 'حفظ')}</Button><Button kind="quiet" onClick={() => { setTyping(false); setPick(undefined); }}>{say('Back to the choices', 'العودة إلى الخيارات')}</Button></div>
-        </form>
-      ) : (
-        <>
-          <div onPointerOver={(e) => { const v = (e.target as Element).closest('label')?.querySelector('input')?.value; if (v && e.pointerType === 'mouse') setHover(v); }} onPointerLeave={() => setHover(undefined)}>
-            <Choice kind={number ? 'answers' : 'halves'} label={question} value={pick} suggested={suggested} onChange={choose} options={values.map((v) => ({ value: v, label: number ? <bdi dir="ltr">{v}</bdi> : <bdi>{v}</bdi>, note: number ? <bdi dir="ltr">{arabicDigits(v)}</bdi> : undefined }))} />
-          </div>
-          <div className="ak-row ak-between"><Button kind="quiet" onClick={() => { setTyping(true); setPick(undefined); }}>{number ? say('Another number', 'رقم آخر') : say('Something else', 'شيء آخر')}</Button>{onLater && <Button kind="quiet" onClick={onLater}>{say('Later', 'لاحقاً')}</Button>}</div>
-        </>
-      )}
-    </section>
-  );
-}
-
 // ---------------------------------------------------------------- InvoiceSheet
-export interface SheetLine { name: string; quantity: string; price: string; total: string; doubt?: string }
-export interface Invoice { supplier: string; number: string; date: string; currency: string; total: string; totalLbp?: string; subtotal: string; vat: string; shipping?: string; lines: SheetLine[]; approvedBy?: string }
-export interface InvoiceSheetProps { invoice: Invoice; mode?: 'short' | 'full' | 'edit' | 'compare'; other?: Invoice; onChange?: (i: Invoice) => void; children?: React.ReactNode }
-export function InvoiceSheet({ invoice: first, mode = 'full', other, onChange, children }: InvoiceSheetProps) {
-  const say = useSay(), lang = useLang(), [own, setOwn] = useState(first), [open, setOpen] = useState<number | null>(1);
-  useEffect(() => setOwn(first), [first]);
-  const v = mode === 'edit' ? own : first, put = (x: Partial<Invoice>) => { const n = { ...own, ...x }; setOwn(n); onChange?.(n); };
-  const n = v.lines.length, few = plural(lang, n, { en: ['1 line', '# lines'], ar: { one: 'سطر واحد', two: 'سطران', few: '# أسطر', other: '# سطراً' } });
-  const T = { supplier: say('Supplier', 'المورّد'), number: say('Number', 'الرقم'), date: say('Date', 'التاريخ'), subtotal: say('Subtotal', 'المجموع قبل الضريبة'), vat: say('VAT', 'الضريبة'), total: say('Total', 'المجموع') };
+export interface SheetLine { name: string; quantity: string; price: string; discount?: string; total: string }
+export interface Invoice { supplier: string; number?: string; date: string; currency: string; total: string; totalLbp?: string; subtotal: string; vat: string; shipping?: string; rounding?: string; lines: SheetLine[]; approvedBy?: string }
+/** What the API gives, as the sheet shows it. 0 means "not on the paper". */
+export function sheetOf(v: InvoiceValues<string>): Invoice {
+  const maybe = (x: string | null) => (x === null || x === '0' ? undefined : x);
+  return {
+    supplier: v.supplier ?? '–', number: v.invoice_number ?? undefined, date: v.date ? shortDate(v.date) : '–', currency: v.currency ?? '', total: v.total ?? '', totalLbp: maybe(v.total_lbp),
+    subtotal: v.subtotal ?? '', vat: v.tax ?? '', shipping: maybe(v.shipping), rounding: maybe(v.rounding),
+    lines: v.lines.map((l) => ({ name: l.description ?? '–', quantity: l.quantity ?? '–', price: l.unit_price ?? '–', discount: maybe(l.discount), total: l.line_total ?? '' })),
+  };
+}
+export interface InvoiceSheetProps { invoice: Invoice; mode?: 'short' | 'full' | 'compare'; other?: Invoice; children?: React.ReactNode }
+export function InvoiceSheet({ invoice: v, mode = 'full', other, children }: InvoiceSheetProps) {
+  const say = useSay(), lang = useLang();
+  const T = { supplier: say('Supplier', 'المورّد'), number: say('Number', 'الرقم'), date: say('Date', 'التاريخ'), total: say('Total', 'المجموع') };
   if (mode === 'compare' && other) {
     const rows: [string, React.ReactNode, React.ReactNode, boolean][] = [
       [T.supplier, <bdi>{v.supplier}</bdi>, <bdi>{other.supplier}</bdi>, v.supplier === other.supplier], [T.number, <bdi dir="ltr">{v.number}</bdi>, <bdi dir="ltr">{other.number}</bdi>, v.number === other.number],
       [T.date, <bdi dir="ltr">{v.date}</bdi>, <bdi dir="ltr">{other.date}</bdi>, v.date === other.date], [T.total, <Money value={v.total} currency={v.currency} />, <Money value={other.total} currency={other.currency} />, same(v.total, other.total)]];
     return <table className="ak-table ak-compare"><thead className="small ak-soft"><tr><th /><th>{say('This one', 'هذه')}</th><th>{say('The other', 'الأخرى')}</th></tr></thead><tbody className="body">{rows.map(([l, a, b, eq], i) => <tr key={i}><td className="small ak-soft">{l}</td>{eq ? <td colSpan={2} className="ak-same">{a}<Line state="sure" height={14} weight={3} /></td> : <><td>{a}</td><td>{b}</td></>}</tr>)}</tbody></table>;
   }
-  const head = <div className="ak-sheet-h">{mode !== 'edit' && <><Money value={v.total} currency={v.currency} size={mode === 'short' ? 'xl' : 'l'} />{v.totalLbp && <Money value={v.totalLbp} currency="LBP" />}</>}<p className="heading"><bdi>{v.supplier}</bdi></p><p className="body ak-soft"><bdi dir="ltr">{v.date}</bdi>{say(', no. ', '، رقم ')}<bdi dir="ltr">{v.number}</bdi></p></div>;
-  if (mode === 'short') return <section className="ak-sheet">{head}<details className="ak-more"><summary className="label"><span>{few}{say(', VAT ', '، الضريبة ')}<Money value={v.vat} currency={v.currency} /></span><Icon name="down" size={20} /></summary><Lines v={v} /></details>{children}</section>;
-  if (mode === 'full') return <section className="ak-sheet">{head}<Lines v={v} /><Sums v={v} T={T} />{v.approvedBy && <p className="ak-sheet-ok"><StatusChip status="approved" /><span className="small ak-soft">{v.approvedBy}</span></p>}{children}</section>;
+  const few = plural(lang, v.lines.length, { en: ['1 line', '# lines'], ar: { zero: 'لا أسطر', one: 'سطر واحد', two: 'سطران', few: '# أسطر', other: '# سطراً' } });
   return (
-    <section className="ak-sheet ak-sheet--edit">
-      <Field label={T.supplier} value={v.supplier} onChange={(x) => put({ supplier: x })} />
-      <div className="ak-two"><Field label={T.number} value={v.number} onChange={(x) => put({ number: x })} /><Field label={T.date} type="date" value={v.date} onChange={(x) => put({ date: x })} /></div>
-      <Choice kind="switch" label={say('Currency', 'العملة')} value={v.currency} onChange={(x) => put({ currency: x })} options={[{ value: 'USD', label: say('Dollars', 'دولار') }, { value: 'LBP', label: say('Lira', 'ليرة') }]} />
-      <ul className="ak-list">{v.lines.map((l, i) => {
-        const set = (x: Partial<SheetLine>) => put({ lines: v.lines.map((y, k) => (k === i ? { ...y, ...x } : y)) });
-        const made = isNumber(l.quantity) && isNumber(l.price) ? times(l.quantity, l.price) : null, fits = made && isNumber(l.total) && same(made, l.total);
-        return open === i ? (
-          <li key={i} className="ak-edit-row"><p className="label"><bdi>{l.name}</bdi></p>
-            <div className="ak-edit-sum" dir="ltr"><Field label={say('Quantity', 'العدد')} type="amount" value={l.quantity} onChange={(x) => set({ quantity: x })} /><i>×</i><Field label={say('Price', 'السعر')} type="amount" value={l.price} onChange={(x) => set({ price: x })} /><i>=</i><Field label={T.total} type="amount" value={l.total} onChange={(x) => set({ total: x })} /></div>
-            <Line state={fits ? 'sure' : 'doubt'} height={18} weight={4} />
-            <p className={`small ${fits ? '' : 'ak-doubt-text'}`} role="status">{fits ? say('fits', 'متطابق') : made ? <>{say('makes ', 'يساوي ')}<bdi dir="ltr">{formatNumber(made)}</bdi></> : say('A number is missing', 'ينقص رقم')}</p></li>
-        ) : <li key={i}><button type="button" className="ak-day" onClick={() => setOpen(i)}><span className="body"><bdi>{l.name}</bdi></span><span><bdi dir="ltr" className="small ak-soft">{l.quantity} × {isNumber(l.price) ? formatNumber(l.price) : '–'}</bdi> <Money value={l.total} bare /></span></button></li>;
-      })}</ul>
-      <Sums v={v} T={T} />{children}
+    <section className="ak-sheet">
+      <div className="ak-sheet-h" style={{ '--n': v.total.length + (v.currency === 'USD' ? 1 : 4) }}>
+        <Money value={v.total} currency={v.currency} size="xl" />{v.totalLbp && <Money value={v.totalLbp} currency="LBP" />}
+        <p className="heading"><bdi>{v.supplier}</bdi></p><p className="body ak-soft"><bdi dir="ltr">{v.date}</bdi>{v.number && <>{say(', no. ', '، رقم ')}<bdi dir="ltr">{v.number}</bdi></>}</p>
+      </div>
+      {mode === 'short' ? <details className="ak-more"><summary className="label"><span>{few}{say(', VAT ', '، الضريبة ')}<Money value={v.vat} currency={v.currency} /></span><Icon name="down" size={20} /></summary><Lines v={v} /></details>
+        : <><Lines v={v} /><Sums v={v} />{v.approvedBy && <p className="ak-sheet-ok"><StatusChip status="approved" /><span className="small ak-soft">{v.approvedBy}</span></p>}</>}
+      {children}
     </section>
   );
 }
 function Lines({ v }: { v: Invoice }) {
-  return <ul className="ak-lines">{v.lines.map((l, i) => <li key={i}><bdi className="body">{l.name}</bdi><span className="ak-lines-n" dir="ltr"><span className="small ak-soft">{l.doubt ? <DoubtMark reason={l.doubt}>{l.quantity}</DoubtMark> : l.quantity} × {formatNumber(l.price)}</span><Money value={l.total} bare /></span></li>)}</ul>;
+  const places = v.currency === 'LBP' ? 0 : 2;
+  return <ul className="ak-lines">{v.lines.map((l, i) => <li key={i}><bdi className="body">{l.name}</bdi><span className="ak-lines-n" dir="ltr"><span className="small ak-soft">{l.quantity} × {formatNumber(l.price, places)}{l.discount && ` − ${formatNumber(l.discount, places)}`}</span><Money value={l.total} currency={v.currency} bare /></span></li>)}</ul>;
 }
-function Sums({ v, T }: { v: Invoice; T: Record<string, string> }) {
-  return <dl className="ak-sums"><div className="body ak-soft"><dt>{T.subtotal}</dt><dd><Money value={v.subtotal} bare /></dd></div><div className="body ak-soft"><dt>{T.vat}</dt><dd><Money value={v.vat} bare /></dd></div><div className="label"><dt>{T.total}</dt><dd><Money value={v.total} currency={v.currency} /></dd></div></dl>;
+function Sums({ v }: { v: Invoice }) {
+  const say = useSay(), row = (name: string, value?: string) => value !== undefined && <div className="body"><dt className="ak-soft">{name}</dt><dd><Money value={value} currency={v.currency} bare /></dd></div>;
+  return (
+    <dl className="ak-sums">
+      {row(say('Subtotal', 'المجموع قبل الضريبة'), v.subtotal)}{row(say('VAT', 'الضريبة'), v.vat)}{row(say('Shipping', 'النقل'), v.shipping)}{row(say('Rounding', 'التدوير'), v.rounding)}
+      <div className="label"><dt>{say('Total', 'المجموع العام')}</dt><dd><Money value={v.total} currency={v.currency} /></dd></div>
+    </dl>
+  );
 }
 
 // ---------------------------------------------------------------- ExcelPanel
@@ -197,4 +164,3 @@ export function ExcelPanel({ month, approved, open, totals, state = 'ready', onD
     </section>
   );
 }
-export { plus as addAmounts };

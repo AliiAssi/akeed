@@ -7,7 +7,7 @@ const THEME = 'akeed-theme', LANG = 'akeed-lang';
 const keep = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* private window: the choice lasts for this page */ } };
 
 /** Runs before the first paint, so that the page never flashes in the wrong colours. */
-export const FIRST_SCRIPT = `(function(d){d.classList.add('js');try{var t=localStorage.getItem('${THEME}');if(t==='light'||t==='dark')d.dataset.theme=t}catch(e){}})(document.documentElement)`;
+export const FIRST_SCRIPT = `(function(d){d.classList.add('js');if(/[?&]sample=[1-3]/.test(location.search))d.classList.add('has-sample');try{var t=localStorage.getItem('${THEME}');if(t==='light'||t==='dark')d.dataset.theme=t}catch(e){}})(document.documentElement)`;
 /** On the start page only: to the saved language, or to Arabic. */
 export const LANG_SCRIPT = `(function(){var l;try{l=localStorage.getItem('${LANG}')}catch(e){}location.replace(l==='en'?'/en/':'/ar/')})()`;
 

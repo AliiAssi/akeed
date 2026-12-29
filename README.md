@@ -7,8 +7,9 @@ yellow instead of saving it quietly, and gives the approved ones to the website 
 |---|---|
 | `backend/` | The API: accounts, shops, invoices, corrections, approval, guests. Has the database. |
 | `ai/` | Photo in, values and yellow marks out. No database and no address: only `backend/` can call it. |
+| `frontend/` | The website, in Arabic and English: the home page and Try it. Not online yet. |
 | `ai/evaluation/` | The test invoices, and the script that measures the reading. |
-| `shared/` | What both need: the invoice, exact money, and the maths of the yellow marks. |
+| `shared/` | What they all need: the invoice, exact money, the maths of the yellow marks, and what an answer changes. |
 
 Both services follow the same layers: `presentation` (API) → `application` (rules) →
 `infrastructure` (database, photos, queue), wired together in `core/registry.ts`. `application` holds
@@ -17,9 +18,9 @@ only `dtos`, `iservices` (what a service offers) and `services` (how it does it)
 It is TypeScript on Cloudflare's free plan: Workers, D1 (database), R2 (photos) and Queues.
 
 ```
-website (later) → backend → D1, R2
-                     ↓ queue, three at a time
-                  backend → ai → Gemini 3.8 Flash → Flash-Lite → Groq
+frontend → backend → D1, R2
+              ↓ queue, three at a time
+           backend → ai → Gemini 3.8 Flash → Flash-Lite → Groq
 ```
 
 ## Start it
@@ -32,6 +33,12 @@ npm run dev
 
 The API is on http://localhost:8787, with its own database and photos on your computer. The models
 are the real ones and use up their free reads.
+
+```bash
+npm run dev -w frontend
+```
+
+The website is on http://localhost:5173. Its Try it page needs the API.
 
 ```bash
 npm run check
@@ -67,7 +74,7 @@ The only pictures in git are the three invented invoices of the guest page.
 fails it becomes `failed`: read it again, or type the values.
 
 - **Photos** are JPEG or PNG, up to 700 KB. What a phone hides in them, such as the place, is taken
-  out. The website will shrink photos, turn them upright, and make pictures of PDFs.
+  out. The website shrinks photos, turns them upright, and makes pictures of PDFs.
 - The model reads each photo twice, with two different prompts. A part is yellow if the two reads
   differ, the numbers do not add up, or a value could not be read. A lira total beside dollars is
   also yellow if it is too small, because a model can take ١٤٬٩٠١٬٧٥٠ for 14901.75.
