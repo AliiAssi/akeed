@@ -1,10 +1,10 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { getPhoto, listInvoices, listShops, type ApiError, type Invoice, type InvoiceStatus, type Shop, type User } from '../api';
+import { useLocation, useNavigate } from 'react-router';
+import { ApiError, getPhoto, listInvoices, listShops, type Client, type Invoice, type InvoiceStatus, type Shop, type User } from '../api';
 import { useLang } from '../ui/core';
 import { Uploads } from './uploads';
 
-// What the pages of a shop share. It lives as long as the shop is signed in and the page is open.
+// What the pages after signing in share. It lives as long as the person is signed in and the page is open.
 
 export const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 /** By the date on the paper, or the day it arrived while that date is not known. The same rule as in the database. */
@@ -12,6 +12,22 @@ export const monthOf = ({ values, created_at }: Invoice) => (values.date ?? crea
 /** What needs somebody, the most urgent first. */
 const OPEN: InvoiceStatus[] = ['failed', 'needs_check', 'ready', 'reading'];
 const inOrder = (list: Invoice[]) => [...list].sort((a, b) => OPEN.indexOf(a.status) - OPEN.indexOf(b.status) || a.id - b.id);
+/** By the date on the paper. What has no date comes first. */
+export const byDate = (list: Invoice[]) => [...list].sort((a, b) => (a.values.date ?? '').localeCompare(b.values.date ?? '') || a.id - b.id);
+/** What an accountant works through: open and of this month. An answer never changes the order. */
+export const queueOf = (open: Invoice[] | undefined, month: string) => byDate((open ?? []).filter((i) => i.status !== 'reading' && monthOf(i) === month));
+/** The one after it. After the last one: the first that is left. */
+export const nextOf = (queue: Invoice[], id: number): Invoice | undefined => queue.slice(queue.findIndex((i) => i.id === id) + 1).concat(queue).find((i) => i.id !== id);
+/** The last 12, and the chosen one if it is older or still to come. */
+export function lastMonths(chosen: string) {
+  const list = Array.from({ length: 12 }, (_, i) => monthBefore(thisMonth(), i));
+  return [...new Set([...list, chosen])].sort().reverse();
+}
+export function monthBefore(month: string, n = 1) {
+  const d = new Date(`${month}-15T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() - n);
+  return d.toISOString().slice(0, 7);
+}
 
 // ---------------------------------------------------------------- photos
 export interface Picture { url: string; width: number; height: number }
@@ -32,6 +48,7 @@ class Pictures {
     void this.kept.get(id)?.then(({ url }) => URL.revokeObjectURL(url), () => { /* it never came */ });
     this.kept.delete(id);
   }
+  clear() { for (const id of [...this.kept.keys()]) this.drop(id); }
   private async fetch(id: number): Promise<Picture> {
     try {
       const url = URL.createObjectURL(await getPhoto(id)), image = Object.assign(new Image(), { src: url });
@@ -41,12 +58,29 @@ class Pictures {
   }
 }
 
+// ---------------------------------------------------------------- the person
+const MONTH = 'akeed-month';
+const keptMonth = () => { try { return sessionStorage.getItem(MONTH) ?? thisMonth(); } catch { return thisMonth(); } };
+
+export function useInsideState(user: User) {
+  // an accountant works on last month for days: it stays when the page is loaded again
+  const works = user.role === 'accountant', [month, choose] = useState(() => (works ? keptMonth() : thisMonth())), [uploads] = useState(() => new Uploads(user.id));
+  const [clients, setClients] = useState<Record<string, Client[]>>({});
+  useEffect(() => uploads.start(), [uploads]);
+  const setMonth = (next: string) => { choose(next); if (works) try { sessionStorage.setItem(MONTH, next); } catch { /* private window */ } };
+  return { user, month, setMonth, uploads, /** by month */ clients, setClients };
+}
+export type InsideState = ReturnType<typeof useInsideState>;
+export const InsideContext = createContext<InsideState>(null!);
+export const useInside = () => useContext(InsideContext);
+
 // ---------------------------------------------------------------- the shop
 interface Lists { open?: Invoice[]; months: Record<string, Invoice[]> }
 
-export function useShopState(user: User) {
-  const [shop, setShop] = useState<Shop>(), [lists, setLists] = useState<Lists>({ months: {} }), [month, setMonth] = useState(thisMonth), [problem, setProblem] = useState<string>();
-  const [approved, setApproved] = useState<Invoice>(), [uploads, setUploads] = useState<Uploads>(), [pictures] = useState(() => new Pictures());
+/** `client`: the shop that an accountant opened. Without it: the person's own shop. */
+export function useShopState({ user, month, setMonth, uploads }: InsideState, client?: number) {
+  const [shop, setShop] = useState<Shop>(), [lists, setLists] = useState<Lists>({ months: {} }), [problem, setProblem] = useState<string>();
+  const [approved, setApproved] = useState<Invoice>(), [pictures] = useState(() => new Pictures());
   const turn = useRef(0), changes = useRef(0), since = useRef(new Map<number, number>()), /** how far down the home page was */ scroll = useRef(0);
 
   /** When we first saw that this invoice is being read. */
@@ -54,7 +88,8 @@ export function useShopState(user: User) {
   const load = async (): Promise<void> => {
     const mine = ++turn.current, before = changes.current;
     try {
-      const at = shop ?? (await listShops(month))[0]!;
+      const at = shop ?? (await listShops(month)).find((s) => client === undefined || s.id === client);
+      if (!at) throw new ApiError('not_found');
       const [open, recorded] = await Promise.all([listInvoices(at.id, { status: OPEN }), listInvoices(at.id, { status: ['approved'], month })]);
       if (mine !== turn.current) return;
       if (before !== changes.current) return load(); // an invoice changed in the meantime
@@ -90,25 +125,48 @@ export function useShopState(user: User) {
 
   const latestPut = useRef(put);
   latestPut.current = put;
-  const at = shop?.id;
   useEffect(() => {
-    if (!at) return;
-    const line = new Uploads(user.id, at, (invoice, { url, width, height }) => { pictures.keep(invoice.id, Promise.resolve({ url, width, height })); latestPut.current(invoice); });
-    setUploads(line);
-    return line.start();
-  }, [at]);
+    uploads.onSent = (invoice, { url, width, height }) => {
+      if (client !== undefined && invoice.shop_id !== client) return;
+      pictures.keep(invoice.id, Promise.resolve({ url, width, height }));
+      latestPut.current(invoice);
+    };
+    return () => { uploads.onSent = () => {}; pictures.clear(); };
+  }, []);
 
-  return { user, shop, open: lists.open, recorded: lists.months[month] as Invoice[] | undefined, month, setMonth, problem, load, put, drop, find, askReading, readingSince, pictures, uploads, scroll, /** just now, so it can be undone */ approved, setApproved };
+  return { user, client, /** where its pages are: "" or "shops/7/" */ base: client === undefined ? '' : `shops/${client}/`, shop, open: lists.open, recorded: lists.months[month] as Invoice[] | undefined, month, setMonth, problem, load, put, drop, find, askReading, readingSince, pictures, uploads, scroll, /** just now, so it can be undone */ approved, setApproved };
 }
 export type ShopState = ReturnType<typeof useShopState>;
-export const ShopContext = createContext<ShopState>(null!);
-export const useShop = () => useContext(ShopContext);
+export const ShopContext = createContext<ShopState | null>(null);
+export const useShop = () => useContext(ShopContext)!;
 
 // ---------------------------------------------------------------- small helpers
-/** Moves inside the app without loading the page again: go('add/'). */
+/** Room for the photo beside the work of an accountant. */
+export const WIDE = '(min-width: 1024px)';
+
+/** Moves inside the app without loading the page again: go('add/'). For an accountant: inside the client that is open, and go('/') is all clients. */
 export function useGo() {
-  const go = useNavigate(), lang = useLang();
-  return (to = '', options?: { replace?: boolean; viewTransition?: boolean }) => { void go(`/${lang}/app/${to}`, options); };
+  const go = useNavigate(), lang = useLang(), base = useContext(ShopContext)?.base ?? '';
+  return (to = '', options?: { replace?: boolean; viewTransition?: boolean }) => { void go(`/${lang}/app/${to.startsWith('/') ? to.slice(1) : base + to}`, options); };
+}
+
+/** Keeps the lists new while they are on the page. Says if they are. */
+export function useFresh({ client, open, month, load, askReading }: ShopState): boolean {
+  const { pathname } = useLocation(), atList = (client !== undefined ? /\/shops\/\d+\/?(add\/?)?$/ : /\/app\/(add\/?)?$/).test(pathname);
+  useEffect(() => { if (atList || !open) void load(); }, [atList, month]);
+  // A phone keeps a page open for days
+  useSeen(atList, load);
+  usePoll(atList && !!open?.some((i) => i.status === 'reading'), askReading);
+  return atList;
+}
+/** Asks again when the person comes back to the page. */
+export function useSeen(on: boolean, ask: () => unknown) {
+  useEffect(() => {
+    if (!on) return;
+    const seen = () => { if (!document.hidden) ask(); };
+    document.addEventListener('visibilitychange', seen);
+    return () => document.removeEventListener('visibilitychange', seen);
+  });
 }
 
 /** Asks after 3 seconds, then every 4, and every 10 after a minute. Rests while nobody looks at the page. */

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import type { Line as Row } from '@akeed/shared/invoice';
 import { TOTALS } from '@akeed/shared/rules';
 import { Button, Line, Money } from '../ui/base';
@@ -29,11 +29,15 @@ export interface QuestionProps {
   send?: (next: Work) => Promise<Work>;
   /** The question can wait. */
   onLater?: () => void;
+  /** On the desk of an accountant, under the numbers. */
+  small?: boolean;
 }
 /** One question at a time. Give it a new `key` for each, so that nothing of the last one stays. */
-export function Question({ work, onWork, send, onLater }: QuestionProps) {
+export function Question({ work, onWork, send, onLater, small }: QuestionProps) {
   const say = useSay(), still = useStill(), q = nextQuestion(work)!, { part, kind } = q, { values } = work.state;
-  const [typing, type] = useState(kind === 'type'), [near, setNear] = useState<string>(), [pick, setPick] = useState<string>(), [solved, setSolved] = useState(false), busy = useRef(false);
+  const [typing, type] = useState(kind === 'type'), [near, setNear] = useState<string>(), [pick, setPick] = useState<string>(), [solved, setSolved] = useState(false), busy = useRef(false), box = useRef<HTMLElement>(null), was = useRef(typing);
+  // The buttons and the fields take each other's place: the keyboard goes along
+  useEffect(() => { if (was.current !== typing) box.current!.querySelector<HTMLElement>(typing ? 'input' : 'h1')?.focus({ preventScroll: !typing }); was.current = typing; }, [typing]);
   // The wave is pulled straight, and then the next question comes. It stays a wave if the numbers still do not fit
   const go = async (next: Work) => {
     if (busy.current) return;
@@ -53,8 +57,8 @@ export function Question({ work, onWork, send, onLater }: QuestionProps) {
   const lira = part === 'total_lbp' && kind === 'fits' ? lostThousands(values) : null;
   const title = <h1 className="q-title" tabIndex={-1}>{typing && kind !== 'type' ? say('What does the paper say?', 'ما المكتوب على الورقة؟') : <Title q={q} values={values} />}</h1>;
   return (
-    <section className="q">
-      <Line state={solved ? 'sure' : 'doubt'} height={44} weight={7} />
+    <section ref={box} className="q">
+      <Line state={solved ? 'sure' : 'doubt'} height={small ? 24 : 44} weight={small ? 5 : 7} />
       {title}
       {typing ? <><PartForm parts={part === 'line list' ? ['line list', 'totals'] : [part]} values={values} onSave={(v, sure) => go(save(work, v, sure))} onBack={kind === 'type' ? undefined : () => type(false)} />{later && <div className="ak-row">{later}</div>}</>
         : <>
@@ -170,7 +174,7 @@ function Readings({ q, values, pick, onPick, onNear }: { q: Q; values: Values; p
   return (
     <div className={`ak-choice ak-choice--${big ? `answers ${longest < 3 ? 'q-big' : ''}` : 'halves'}`} role="group" aria-label={say('What does the paper say?', 'ما المكتوب على الورقة؟')} onPointerLeave={() => onNear()}>
       {options.map((v) => (
-        <button key={v} type="button" className={`ak-plain ak-choice-one ${pick === v ? 'is-on' : ''} ${suggested === v && !pick ? 'is-suggested' : ''}`} onClick={() => onPick(v)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') onNear(v); }}>
+        <button key={v} type="button" className={`ak-plain ak-choice-one ${pick === v ? 'is-on' : ''} ${suggested === v && !pick ? 'is-suggested' : ''}`} onClick={() => onPick(v)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') onNear(v); }} onFocus={() => onNear(v)} onBlur={() => onNear()}>
           <span className={big ? 'number-xl' : 'heading'}><bdi dir={number ? 'ltr' : undefined}>{text(v)}</bdi></span>{note(v) && <span className={big ? 'ak-answer-ar' : 'body'}>{note(v)}</span>}
         </button>
       ))}

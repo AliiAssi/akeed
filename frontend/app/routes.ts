@@ -13,6 +13,13 @@ export default [
   ...['ar', 'en'].map((lang) => route(`${lang}/app`, 'inside/inside.tsx', { id: `app-${lang}` }, [
     index('inside/home.tsx', { id: `shop-${lang}` }),
     route('add', 'inside/add.tsx', { id: `add-${lang}` }),
+    route('accountants', 'inside/accountants.tsx', { id: `accountants-${lang}` }),
     route('invoices/:id/edit?', 'inside/invoice.tsx', { id: `invoice-${lang}` }),
+    // the same pages, for one client of an accountant
+    route('shops/:shop', 'inside/client.tsx', { id: `client-${lang}` }, [
+      index('inside/month.tsx', { id: `client-month-${lang}` }),
+      route('add', 'inside/add.tsx', { id: `client-add-${lang}` }),
+      route('invoices/:id/edit?', 'inside/invoice.tsx', { id: `client-invoice-${lang}` }),
+    ]),
   ])),
 ] satisfies RouteConfig;

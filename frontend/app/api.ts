@@ -29,6 +29,8 @@ export interface User { id: number; email: string; name: string; role: Role; cre
 export interface SignedIn { access_token: string; expires_in: number; user: User; /** The account now opens with Google only. */ password_removed: boolean }
 export interface NewAccount { email: string; password: string; name: string; role: Role; shop_name?: string }
 export interface Shop { id: number; name: string }
+/** A shop with one month, for its accountant. */
+export interface Client extends Shop { received: number; approved: number; ready: number; needs_check: number; failed: number; reading: number }
 
 const wait = () => AbortSignal.timeout(20_000);
 const post = <T>(path: string, body: unknown) => call<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: wait() });
@@ -62,7 +64,11 @@ const toInvoice = ({ supplier, invoice_number, date, currency, lines, subtotal, 
 const one = async (answer: Promise<Response>) => toInvoice((await json(await answer)) as Flat);
 
 /** The shops this person may see. */
-export const listShops = async (month: string): Promise<Shop[]> => json(await mine(`/shops?month=${month}`));
+export const listShops = async (month: string): Promise<Client[]> => json(await mine(`/shops?month=${month}`));
+export const listAccountants = async (shop: number): Promise<User[]> => json(await mine(`/shops/${shop}/accountants`));
+/** "not_found": no accountant uses this email. */
+export const addAccountant = async (shop: number, email: string): Promise<User> => json(await mine(`/shops/${shop}/accountants`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }));
+export const removeAccountant = async (shop: number, id: number) => { await mine(`/shops/${shop}/accountants/${id}`, { method: 'DELETE' }); };
 /** All of them: a page of the API has 200 at most. */
 export async function listInvoices(shop: number, which: { status: InvoiceStatus[]; month?: string }): Promise<Invoice[]> {
   const search = new URLSearchParams({ page_size: '200', status: which.status.join(), ...(which.month && { month: which.month }) }), all: Invoice[] = [];

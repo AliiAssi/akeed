@@ -1,0 +1,99 @@
+/* The accountant's own pages: a month of one client, and the desk where invoices are checked. */
+
+/* A client's month: the numbers in a band on top, the table and the photo of the row under it */
+.d-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block-start: var(--space-3); }
+.d-go .s-add { margin: 0; }
+.d-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.d-list .ak-table tbody tr { cursor: pointer; }
+@media (min-width: 900px) {
+  .s-home.d-month > .ak-app-main { grid-template: auto 1fr / minmax(0, 1fr); }
+  .s-home.d-month .s-month { position: static; grid-template-columns: 1fr auto; padding-block: 0 var(--space-6); column-gap: var(--space-6); }
+  .s-home.d-month .s-month > .ak-month { grid-column: 1 / -1; }
+  .s-home.d-month .s-sums { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-6); }
+  .s-home.d-month .s-sums .number-xl { font-size: min(64px, 100cqi / var(--n)); }
+  .s-home.d-month .s-sums .ak-line { display: none; }
+  .s-home.d-month .s-sums > .label { flex: 1 0 100%; }
+  .d-go { align-self: end; margin: 0; }
+  .s-home.d-month .s-sheet { padding: var(--space-5) max(4vw, 16px) var(--space-7); border-start-end-radius: var(--radius-panel); }
+  .s-home.d-month .s-sheet > * { max-inline-size: none; }
+}
+@media (min-width: 1024px) {
+  .d-list { grid-template-columns: minmax(0, 1fr) minmax(300px, 32%); gap: var(--space-4) var(--space-6); }
+  .d-list > * { grid-column: 1; }
+  .d-list > .d-look { grid-column: 2; grid-row: 1 / span 9; position: sticky; inset-block-start: var(--space-4); }
+  .d-look .ak-photo { block-size: clamp(420px, calc(100svh - 300px), 760px); }
+}
+
+/* The desk: what is left, the photo, the work. Nothing moves but the inside of each part */
+.s-one.d-bench { block-size: 100svh; min-block-size: 0; overflow: hidden; }
+.s-one.d-bench > .ak-app-main { min-block-size: 0; grid-template: minmax(0, 1fr) / clamp(148px, 15.6vw, 232px) minmax(0, 1fr) clamp(388px, 31vw, 480px); }
+.d-queue { overflow-y: auto; padding: var(--space-2) var(--space-2) var(--space-4) max(8px, calc(4vw - 44px)); scrollbar-width: thin; }
+.d-queue .ak-queue { gap: 2px; }
+.d-queue .ak-queue button { display: block; min-block-size: var(--touch); }
+.d-queue bdi { overflow-wrap: anywhere; }
+.d-queue .ak-status { font-size: 15px; font-weight: 400; white-space: normal; }
+.d-photo { min-inline-size: 0; container-type: size; }
+.d-photo .ak-photo { block-size: 100%; border-radius: 0; }
+.d-photo .ak-photo-box { padding: 12px 12px 64px; }
+/* the buttons stand beside the paper, never on it */
+@container (min-aspect-ratio: 1 / 1) {
+  .d-photo .ak-photo-box { padding: 12px 64px; }
+  .d-photo .ak-photo-tools { flex-direction: column; right: 6px; }
+}
+.d-photo .focus-lens { inline-size: 100% !important; background: none; }
+
+.d-side { container-type: inline-size; min-block-size: 0; display: flex; flex-direction: column; }
+.d-side > .ak-notice { flex: none; margin: var(--space-3) var(--space-4) 0; }
+.d-side > .q { flex: 1; align-content: start; overflow-y: auto; padding: var(--space-4) var(--space-5) var(--space-6); container-type: normal; }
+.d-side.is-entry { --text: var(--on-field); --text-soft: var(--on-field); --line: color-mix(in srgb, var(--on-field) 32%, transparent); --line-control: var(--on-field); }
+.d-paper { flex: 1 1 0; min-block-size: 96px; overflow-y: auto; padding: var(--space-3) var(--space-5); scrollbar-width: thin; }
+.d-paper:focus-visible { outline-offset: -4px; }
+.d-side .ak-sheet .number-xl { font-size: min(44px, 100cqi / var(--n)); line-height: 1.3; }
+.d-side .ak-sheet { gap: var(--space-3); }
+.d-side .ak-sheet .heading { font-size: 20px; line-height: 30px; }
+.d-side .ak-lines li { padding-block: var(--space-2); }
+.d-paper :is(li, p, div) { scroll-margin-block: var(--space-3); }
+.d-side .ak-q { inline-size: 24px; block-size: 24px; line-height: 24px; font-size: 16px; margin-inline-start: var(--space-2); vertical-align: middle; }
+.d-side .ak-q[data-asked] { outline: 3px solid var(--doubt); outline-offset: 2px; }
+
+/* the question is always in the same place */
+.d-ask { flex: none; max-block-size: 74%; overflow-y: auto; padding: var(--space-3) var(--space-5) var(--space-3); border-block-start: 1px solid var(--line); background: var(--surface-2); }
+.d-ask > .label { font-size: 15px; }
+.d-side .d-ask .q { gap: var(--space-2); container-type: normal; }
+.d-side .d-ask .q-title { font-size: 25px; line-height: 1.35; }
+.d-side .d-ask .ak-sum { font-size: 26px; gap: var(--space-2); }
+.d-side .d-ask .ak-sum .ak-q { inline-size: 34px; block-size: 34px; line-height: 34px; font-size: 22px; margin: 0; }
+.d-side .d-ask .q-why { min-block-size: 0; font-size: 16px; line-height: 26px; }
+.d-side .d-ask .q .ak-choice .number-xl { font-size: 36px; line-height: 1.3; }
+.d-side .d-ask .q .ak-answer-ar { font-size: 24px; }
+.d-side .d-ask .ak-choice-one:not(.is-on) { background: var(--surface); }
+.d-side .d-ask .ak-choice-one:not(.is-on):is(:hover, :focus-visible) { background: var(--field); color: var(--on-field); }
+.d-side .d-ask .ak-choice--answers .ak-choice-one { min-block-size: 76px; border-radius: 30px; padding-block: var(--space-2); }
+.d-side .d-ask .ak-choice--halves { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.d-side .d-ask .ak-choice--halves .ak-choice-one { min-block-size: 68px; padding: var(--space-3) var(--space-4); }
+.d-side .d-ask .ak-choice--halves .heading { font-size: 19px; line-height: 28px; overflow-wrap: anywhere; }
+.d-side .d-ask .q-go { margin: 0; gap: var(--space-1) var(--space-2); }
+.d-side .d-ask .q-go .ak-btn { min-block-size: var(--control); padding-inline: var(--space-4); }
+.d-side .d-ask .q-go .ak-btn--quiet { padding-inline: var(--space-2); }
+.d-side .d-ask .s-yes { background: none; }
+.d-side .d-ask .s-yes .ak-btn { inline-size: 100%; }
+.d-more { margin-block-start: var(--space-1); gap: 0 var(--space-4); }
+.d-more .ak-btn { font-weight: 400; }
+.d-more .ak-btn:first-child { margin-inline-start: calc(-1 * var(--space-2)); }
+/* the number of the key, on each answer */
+.d-side .d-ask .q { counter-reset: key; }
+.d-side .d-ask .ak-choice-one::before, .d-side .d-ask .q > .q-go .ak-btn-in::before { counter-increment: key; content: counter(key); font: 400 15px/22px var(--font-text); }
+.d-side .d-ask .ak-choice-one::before { position: absolute; inset-block-start: 8px; inset-inline-start: 14px; }
+.d-side .d-ask .ak-choice--halves .ak-choice-one { padding-inline-start: 32px; }
+.d-side .d-ask .q > .q-go .ak-btn-in::before { opacity: .8; }
+
+.d-keys { display: grid; gap: var(--space-2); }
+.d-keys > div { display: grid; grid-template-columns: 7.5em 1fr; gap: var(--space-3); align-items: baseline; }
+.d-keys kbd { display: inline-block; padding: 1px 10px; border-radius: 10px; background: var(--surface-2); white-space: pre; }
+
+/* on the photo, away from the question and from the tools of the photo */
+.s-toast.is-at-work { inline-size: max-content; max-inline-size: 40vw; inset-block-end: 72px; }
+.s-toast.is-at-work .ak-notice { padding-block: var(--space-1); }
+.s-toast.is-at-work .ak-notice-w { flex: 0 1 auto; }
+[dir="ltr"] .s-toast.is-at-work { left: calc(clamp(148px, 15.6vw, 232px) + 12px); right: auto; }
+[dir="rtl"] .s-toast.is-at-work { left: calc(clamp(388px, 31vw, 480px) + 12px); right: auto; }

@@ -45,6 +45,12 @@
 @media (max-width: 899px) { .s-yes { flex-wrap: nowrap; } .s-yes .ak-btn { padding-inline: var(--space-4); } .s-yes .ak-btn--primary { flex: 1; } }
 .s-other { display: grid; gap: var(--space-2); }
 .s-other .ak-photo { max-inline-size: 420px; }
+/* Who sees your invoices */
+.s-invite { display: grid; gap: var(--space-3); justify-items: start; container-type: inline-size; }
+.s-invite .ak-field { inline-size: 100%; max-inline-size: 480px; }
+.s-invite-link { display: grid; justify-items: start; gap: var(--space-3); overflow-wrap: anywhere; }
+
+.s-email { margin-block-start: var(--space-3); overflow-wrap: anywhere; }
 .s-me { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-4); }
 .s-me p { max-inline-size: 100%; overflow-wrap: anywhere; }
 .s-me a { display: inline-flex; align-items: center; min-block-size: var(--control); text-underline-offset: 6px; }

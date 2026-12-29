@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { ApiError, signInWithGoogle, type Role, type SignedIn } from '../api';
 import { enter, session } from '../session';
 import { Button, Choice, Field, Line, Notice } from '../ui/base';
@@ -30,9 +30,11 @@ export function AccountPage({ path, title, above, below, parts, button, role, se
   const say = useSay(), lang = useLang(), go = useNavigate(), words = useProblemWords();
   const [google, setGoogle] = useState(true), [problem, setProblem] = useState(''), [newcomer, setNewcomer] = useState<Newcomer>(), [mood, setMood] = useState<Mood>('empty');
   const head = useRef<HTMLHeadingElement>(null), isNew = !!role;
-  useEffect(() => { if (session()) go(`/${lang}/app/`, { replace: true }); }, []);
+  // a link to an invoice, opened before signing in, goes on to that invoice
+  const to = (useLocation().state as { to?: string } | null)?.to ?? `/${lang}/app/`;
+  useEffect(() => { if (session()) go(to, { replace: true }); }, []);
 
-  const welcome = (answer: SignedIn) => { enter(answer); go(`/${lang}/app/`, { replace: true, state: { password_removed: answer.password_removed } }); };
+  const welcome = (answer: SignedIn) => { enter(answer); go(to, { replace: true, state: { password_removed: answer.password_removed } }); };
   const withGoogle = async (token: string) => {
     setProblem(''); setMood('busy');
     try { welcome(await signInWithGoogle(token, role === 'accountant' ? role : undefined)); } catch (e) {

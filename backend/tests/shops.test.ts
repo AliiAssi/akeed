@@ -43,8 +43,8 @@ test('the month of every client', async () => {
   await rana.call('POST', `/invoices/${first.id}/approve`);
 
   expect(await rana.call('GET', MONTH)).toEqual([
-    { id: omar.shop, name: 'Al Amal', received: 0, approved: 0, to_check: 0 },
-    { id: ali.shop, name: 'دكان الحي', received: 2, approved: 1, to_check: 1 },
+    { id: omar.shop, name: 'Al Amal', received: 0, approved: 0, ready: 0, needs_check: 0, failed: 0, reading: 0 },
+    { id: ali.shop, name: 'دكان الحي', received: 2, approved: 1, ready: 1, needs_check: 0, failed: 0, reading: 0 },
   ]);
   for (const wrong of ['january', '2027-13', '2027-1']) await rana.call('GET', `/shops?month=${wrong}`, 422);
   await rana.call('GET', '/shops', 422);

@@ -1,2 +1,4 @@
 /ar/app/invoices/* /__spa-fallback 200
 /en/app/invoices/* /__spa-fallback 200
+/ar/app/shops/* /__spa-fallback 200
+/en/app/shops/* /__spa-fallback 200

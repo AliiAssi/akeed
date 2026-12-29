@@ -119,7 +119,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export function Button({ kind = 'secondary', size = 'touch', icon, busy, href, wide, children, className = '', disabled, ...rest }: ButtonProps) {
   const cls = `ak-btn ak-btn--${kind} ak-btn--${size} ${wide ? 'ak-btn--wide' : ''} label ${className}`;
   const inner = <><span className="ak-btn-in">{icon && <Icon name={icon} size={size === 'touch' ? 24 : 20} />}{children}</span>{busy && <Line state="reading" height={10} weight={3} className="ak-btn-busy" />}</>;
-  if (href) return <a className={cls} href={href}>{inner}</a>;
+  if (href) return <a className={cls} href={href} {...(href.startsWith('https:') && { target: '_blank', rel: 'noreferrer' })}>{inner}</a>;
   return <button type="button" className={cls} disabled={disabled} aria-busy={busy || undefined} {...rest} onClick={busy ? undefined : rest.onClick}>{inner}</button>;
 }
 

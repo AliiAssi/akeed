@@ -8,12 +8,12 @@ import { MOST_PAGES, useUploads, type Upload } from './uploads';
 
 /** From paper to "sent". One photo goes on to its own page, several stay here in a list. */
 export default function Add() {
-  const say = useSay(), lang = useLang(), go = useGo(), { shop, find, uploads } = useShop(), { list, offline, cut } = useUploads(uploads);
+  const say = useSay(), lang = useLang(), go = useGo(), { shop, find, uploads } = useShop(), { list, offline, cut } = useUploads(uploads, shop?.id);
   const only = list.length === 1 ? list[0]!.invoice : undefined;
   useEffect(() => { if (only) go(`invoices/${only.id}`, { replace: true }); }, [only]);
-  useEffect(() => () => uploads?.tidy(), [uploads]);
+  useEffect(() => () => uploads.tidy(), [uploads]);
   useEffect(() => { scrollTo({ top: 0, behavior: 'instant' }); }, []);
-  const add = (files: File[]) => uploads?.add(files);
+  const add = (files: File[]) => { if (shop) uploads.add(shop.id, files); };
 
   const wrong: Record<NonNullable<Upload['problem']>, string> = {
     heic: say('We cannot open this kind of photo (HEIC). Photograph the invoice from here instead.', 'لا نستطيع فتح هذا النوع من الصور (HEIC). صوّر الفاتورة من هنا مباشرة.'),
@@ -41,7 +41,7 @@ export default function Add() {
             </p>
           </div>
           {cut && <Notice title={say(`Only the first ${MOST_PAGES} pages of the PDF were added.`, `أُضيفت أول ${MOST_PAGES} صفحة فقط من ملف PDF.`)} />}
-          {items.length > 0 && <UploadList items={items} onRemove={(key) => uploads?.remove(key)} onRetry={(key) => uploads?.again(key)} onOpen={(key) => { const { invoice } = list.find((u) => u.key === key)!; go(`invoices/${invoice!.id}`); }} />}
+          {items.length > 0 && <UploadList items={items} onRemove={(key) => uploads.remove(key)} onRetry={(key) => uploads.again(key)} onOpen={(key) => { const { invoice } = list.find((u) => u.key === key)!; go(`invoices/${invoice!.id}`); }} />}
           <div className="s-drop"><PhotoInput kind="drop" onPhotos={add} /></div>
         </div>
       </AppFrame>

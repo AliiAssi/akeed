@@ -60,6 +60,4 @@
 @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 
 /* The first page inside */
-.a-inside { display: grid; align-content: center; gap: var(--space-4); padding: var(--space-6) var(--edge) var(--space-8); min-block-size: 62svh; }
-.a-inside :is(h1, p) { overflow-wrap: anywhere; }
 .a-me { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-block-start: var(--space-5); }

@@ -1,30 +1,49 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useParams } from 'react-router';
 import { ApiError, deleteInvoice, deletePhoto, editInvoice, getInvoice, tellInvoice, type Edit, type Invoice } from '../api';
-import { nextQuestion, save, toSend, type Work } from '../invoice/ask';
+import { nextQuestion, questionsLeft, save, toSend, type Work } from '../invoice/ask';
 import { PartForm } from '../invoice/form';
-import '../invoice/invoice.css';
 import { Beside, Question, QuestionsLeft } from '../invoice/question';
-import { Button, Dialog, EmptyState, Icon, Line, Notice } from '../ui/base';
-import { longDate, useLang, useSay } from '../ui/core';
+import { Button, EmptyState, Icon, Line, Notice } from '../ui/base';
+import { longDate, plural, useLang, useMedia, useSay } from '../ui/core';
 import { AppFrame } from '../ui/frames';
 import { InvoiceSheet, PhotoInput, ReadingProgress, sheetOf } from '../ui/invoice';
+import { Bench, Paper } from './bench';
 import { Copies } from './copies';
-import { Loading } from './parts';
-import { monthOf, useGo, usePicture, usePoll, useShop } from './shop';
+import { Loading, Sure } from './parts';
+import { monthOf, nextOf, queueOf, ShopContext, useGo, usePicture, usePoll, useShop, WIDE } from './shop';
 
 const ALL = ['supplier', 'invoice_number', 'date', 'currency', 'line list', 'totals', 'total_lbp'];
 
 /** One address, and what the invoice needs right now: waiting, an answer, a yes, or nothing. */
 export default function InvoicePage() {
   const id = Number(useParams().id);
-  return <One key={id} id={id} />;
+  return useContext(ShopContext) ? <One key={id} id={id} /> : <ToClient key={id} id={id} />;
 }
 
-type Problem = 'changed' | 'not_saved' | 'missing' | 'failed';
+/** An accountant opened a link that only says which invoice: to the shop it belongs to. */
+function ToClient({ id }: { id: number }) {
+  const go = useGo(), [gone, setGone] = useState<'missing' | 'problem'>();
+  const look = () => { setGone(undefined); getInvoice(id).then(({ shop_id }) => go(`shops/${shop_id}/invoices/${id}`, { replace: true }), (e: ApiError) => setGone(e.code === 'not_found' ? 'missing' : 'problem')); };
+  useEffect(look, []);
+  return gone ? <Gone why={gone} title="" onAgain={look} /> : <Loading title="" />;
+}
+function Gone({ why, title, onAgain }: { why: 'missing' | 'problem'; title: string; onAgain: () => void }) {
+  const say = useSay(), go = useGo();
+  return (
+    <AppFrame title={title} back={() => go()}>
+      {why === 'missing' ? <EmptyState kind="missing" title={say('This invoice is not here', 'هذه الفاتورة ليست هنا')} action={<Button onClick={() => go()}>{say('All invoices', 'كل الفواتير')}</Button>}>{say('It was deleted, or it belongs to another shop.', 'حُذفت، أو هي لمحل آخر.')}</EmptyState>
+        : <EmptyState kind="problem" title={say('The invoice did not load', 'لم تُحمّل الفاتورة')} action={<Button onClick={onAgain}>{say('Try again', 'إعادة المحاولة')}</Button>}>{say('Check the internet and try again.', 'تحقّق من الإنترنت وحاول من جديد.')}</EmptyState>}
+    </AppFrame>
+  );
+}
+
+type Problem = 'changed' | 'not_saved' | 'missing' | 'failed' | 'answer_first';
 
 function One({ id }: { id: number }) {
-  const say = useSay(), go = useGo(), { shop, find, put, drop, readingSince, setMonth, setApproved, uploads } = useShop();
+  const say = useSay(), lang = useLang(), go = useGo(), { client, shop, open: list, month, find, put, drop, readingSince, setMonth, setApproved, uploads } = useShop();
+  // the accountant has a desk of their own, on a screen that is wide enough
+  const desk = useMedia(WIDE) && client !== undefined;
   const [invoice, setInvoice] = useState(() => find(id)), [kept, setKept] = useState<string[]>([]), [answers, setAnswers] = useState(0), [read, setRead] = useState(false);
   const [gone, setGone] = useState<'missing' | 'problem'>(), [problem, setProblem] = useState<Problem>(), [asking, setAsking] = useState<'delete' | 'reopen' | 'photo'>(), [busy, setBusy] = useState(false);
   const editing = /\/edit\/?$/.test(useLocation().pathname), side = useRef<HTMLDivElement>(null), picture = usePicture(invoice?.has_photo ? id : undefined);
@@ -46,12 +65,15 @@ function One({ id }: { id: number }) {
 
   // What is asked right now. A new one starts at its title, also for people who listen to the page
   const face = !invoice ? 'none' : reading ? 'reading' : invoice.status === 'approved' ? 'approved' : editing ? 'edit' : invoice.status === 'failed' ? 'failed' : invoice.possible_duplicate_of.length ? 'copies' : invoice.flags.length ? `ask${answers}` : 'ready';
-  const last = useRef(face);
+  const last = useRef(desk ? 'none' : face);
   useEffect(() => {
-    if (last.current === face) return;
+    const before = last.current, box = side.current;
+    if (before === face) return;
     last.current = face;
     scrollTo({ top: 0, behavior: 'instant' });
-    side.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+    // at the desk the hands are on the keyboard: after the last answer Enter approves, and a field can be typed in at once
+    const at = desk && (box?.querySelector<HTMLElement>(before.startsWith('ask') && face === 'ready' ? '.s-yes button' : '.q-form input') ?? null);
+    (at || box?.querySelector<HTMLElement>('h1'))?.focus({ preventScroll: true });
   }, [face]);
 
   /** Runs something, and says in one sentence what went wrong. */
@@ -67,12 +89,7 @@ function One({ id }: { id: number }) {
     } finally { setBusy(false); setAsking(undefined); }
   };
 
-  if (gone) return (
-    <AppFrame title={shop?.name ?? ''} back={() => go()}>
-      {gone === 'missing' ? <EmptyState kind="missing" title={say('This invoice is not here', 'هذه الفاتورة ليست هنا')} action={<Button onClick={() => go()}>{say('All invoices', 'كل الفواتير')}</Button>}>{say('It was deleted, or it belongs to another shop.', 'حُذفت، أو هي لمحل آخر.')}</EmptyState>
-        : <EmptyState kind="problem" title={say('The invoice did not load', 'لم تُحمّل الفاتورة')} action={<Button onClick={() => { setGone(undefined); load().catch(() => {}); }}>{say('Try again', 'إعادة المحاولة')}</Button>}>{say('Check the internet and try again.', 'تحقّق من الإنترنت وحاول من جديد.')}</EmptyState>}
-    </AppFrame>
-  );
+  if (gone) return <Gone why={gone} title={shop?.name ?? ''} onAgain={() => { setGone(undefined); load().catch(() => {}); }} />;
   if (!invoice) return <Loading title={shop?.name ?? ''} />;
 
   const work: Work = { state: invoice, kept }, question = nextQuestion(work);
@@ -93,25 +110,31 @@ function One({ id }: { id: number }) {
     if (edit) { const now = await editInvoice(id, edit); setKept(next.kept); setAnswers(answers + 1); show(now); }
     go(`invoices/${id}`, { replace: true });
   });
+  /** At the desk: to the next one that is still open, or back to the month after the last. */
+  const onward = () => { const next = desk && nextOf(queueOf(list, month), id); go(next ? `invoices/${next.id}` : '', { replace: desk }); };
   const approve = () => attempt(async () => {
     const now = await tellInvoice(id, 'approve');
-    put(now); setMonth(monthOf(now)); setApproved(now);
+    put(now); setApproved(now);
+    if (desk) return onward();
+    if (client === undefined) setMonth(monthOf(now));
     // the total flies into the number of its month
     const page = document.documentElement.classList;
     page.add('is-recording');
     setTimeout(() => page.remove('is-recording'), 1500);
     go('', { viewTransition: !matchMedia('(prefers-reduced-motion: reduce)').matches });
   });
-  const remove = () => attempt(async () => { await deleteInvoice(id); drop(id); go(); });
+  const remove = () => attempt(async () => { await deleteInvoice(id); drop(id); onward(); });
   const tell = (what: 'reopen' | 'read-again') => attempt(() => tellInvoice(id, what).then(show));
 
-  const { status, values, has_photo } = invoice, open = status !== 'reading' && status !== 'approved';
+  const { status, values, has_photo } = invoice, left = question ? questionsLeft(work) : 1, open = status !== 'reading' && status !== 'approved';
   const words: Record<Problem, [string, string]> = {
     changed: [say('This invoice changed in the meantime', 'تغيّرت هذه الفاتورة في هذه الأثناء'), say('You see the newest version.', 'ترى الآن أحدث نسخة.')],
     not_saved: [say('Your answer was not saved', 'لم يُحفظ جوابك'), say('Check the internet, then answer again.', 'تحقّق من الإنترنت ثم أجب من جديد.')],
     missing: [say('Something is still missing', 'ما زالت هناك معلومة ناقصة'), say('An approved invoice needs a supplier, a date, a currency and a total.', 'لتسجيل الفاتورة يجب أن يكون لها مورّد وتاريخ وعملة ومجموع.')],
+    answer_first: [plural(lang, left, { en: ['Answer the question first', 'Answer the # questions first'], ar: { one: 'أجب عن السؤال أولاً', two: 'أجب عن السؤالين أولاً', few: 'أجب عن # أسئلة أولاً', other: 'أجب عن # سؤالاً أولاً' } }), ''],
     failed: [say('That did not work', 'لم ينجح ذلك'), say('Check the internet and try again.', 'تحقّق من الإنترنت وحاول من جديد.')],
   };
+  const link = `${location.origin}/${lang}/app/invoices/${id}`;
   const title = (text: ReactNode) => <h1 className="q-title" tabIndex={-1}>{text}</h1>;
   const edit = <Button icon="edit" onClick={() => go(`invoices/${id}/edit`)}>{say('Edit', 'تعديل')}</Button>;
 
@@ -124,7 +147,7 @@ function One({ id }: { id: number }) {
             <p className="body" role="status">{read ? '' : seconds < 60 ? say('You can leave this page. Akeed goes on reading.', 'يمكنك مغادرة الصفحة. أكيد يتابع القراءة.') : say('It is taking longer than usual. You can leave this page.', 'الأمر يستغرق وقتاً أطول من المعتاد. يمكنك مغادرة الصفحة.')}</p>
           </div>
         )}</ReadingProgress>
-        <div className="s-only-touch"><PhotoInput kind="buttons" next onPhotos={(files) => { uploads?.add(files); go('add/'); }} /></div>
+        <div className="s-only-touch"><PhotoInput kind="buttons" next onPhotos={(files) => { uploads.add(shop!.id, files); go('add/'); }} /></div>
         <div className="ak-row"><Button kind="quiet" onClick={() => go()}>{say('All invoices', 'كل الفواتير')}</Button></div>
       </section>
     );
@@ -147,12 +170,21 @@ function One({ id }: { id: number }) {
     );
     if (status === 'failed') return <Failed invoice={invoice} busy={busy} title={title} onRead={() => tell('read-again')} onType={() => go(`invoices/${id}/edit`)} onDelete={() => setAsking('delete')} />;
     if (invoice.possible_duplicate_of.length) return <Copies key={invoice.possible_duplicate_of[0]} invoice={invoice} busy={busy} onSame={() => setAsking('delete')} onOther={(other) => change({ not_duplicate_of: [other] })} onGone={() => { load().catch(() => {}); }} />;
-    if (question) return (
+    const answer = question && <><QuestionsLeft work={work} /><Question key={answers} work={work} onWork={answered} send={send} onLater={onward} small={desk} /></>;
+    if (desk) return (
       <>
-        <QuestionsLeft work={work} />
-        <Question key={answers} work={work} onWork={answered} send={send} onLater={() => go()} />
+        <Paper invoice={invoice} asked={question?.part} note={problem} />
+        <div className="d-ask">
+          {answer ?? <section className="q">{title(say('Is everything right?', 'هل كل شيء صحيح؟'))}<p className="small">{say('Compare it with the photo. Akeed can be wrong without noticing.', 'قارنها مع الصورة. قد يخطئ أكيد دون أن ينتبه.')}</p><div className="s-yes"><Button kind="primary" icon="check" busy={busy} onClick={approve}>{say('Approve invoice', 'تسجيل الفاتورة')}</Button></div></section>}
+          <div className="ak-row d-more">
+            <Button kind="quiet" size="control" icon="edit" onClick={() => go(`invoices/${id}/edit`, { replace: true })}>{say('Edit', 'تعديل')}</Button>
+            {/* the person chooses whom to send it to: Akeed sends nothing */}
+            <Button kind="quiet" size="control" icon="share" href={`https://wa.me/?text=${encodeURIComponent(say(`Can you check this invoice? ${link}`, `هل يمكنك مراجعة هذه الفاتورة؟ ${link}`))}`}>{say('Ask the shop', 'سؤال المحل')}</Button>
+          </div>
+        </div>
       </>
     );
+    if (answer) return answer;
     return (
       <section className="q">
         <div>
@@ -165,24 +197,20 @@ function One({ id }: { id: number }) {
     );
   };
 
+  const photo = picture ?? (!has_photo ? 'deleted' : picture === null ? 'problem' : 'loading'), back = () => go(editing ? `invoices/${id}` : '', editing ? { replace: true } : undefined);
+  const trash = open && <button type="button" className="ak-iconbtn" aria-label={say('Delete this invoice', 'حذف هذه الفاتورة')} onClick={() => setAsking('delete')}><Icon name="trash" /></button>;
+  const inside = <>{problem && <Notice tone="problem" title={words[problem][0]}>{words[problem][1]}</Notice>}{content()}</>;
   return (
-    <AppFrame className="s-one" title={shop?.name ?? ''} back={() => go(editing ? `invoices/${id}` : '', editing ? { replace: true } : undefined)}
-      actions={open && <button type="button" className="ak-iconbtn" aria-label={say('Delete this invoice', 'حذف هذه الفاتورة')} onClick={() => setAsking('delete')}><Icon name="trash" /></button>}>
-      <Beside side={side} entry={status === 'approved'} photo={picture ?? (!has_photo ? 'deleted' : picture === null ? 'problem' : 'loading')}>
-        {problem && <Notice tone="problem" title={words[problem][0]}>{words[problem][1]}</Notice>}
-        {content()}
-      </Beside>
+    <>
+      {desk ? (
+        <Bench id={id} photo={photo} side={side} entry={status === 'approved'} onBack={back} actions={trash} onEdit={open && !editing ? () => go(`invoices/${id}/edit`, { replace: true }) : undefined}
+          onApprove={!open || editing || busy || status === 'failed' ? undefined : question || invoice.possible_duplicate_of.length ? () => setProblem('answer_first') : approve}>{inside}</Bench>
+      ) : <AppFrame className="s-one" title={shop?.name ?? ''} back={back} actions={trash}><Beside side={side} entry={status === 'approved'} photo={photo}>{inside}</Beside></AppFrame>}
       <Sure open={asking === 'delete'} busy={busy} onClose={() => setAsking(undefined)} onYes={remove} title={say('Delete this invoice?', 'حذف هذه الفاتورة؟')} yes={say('Delete', 'حذف')}>{say('The photo and the numbers cannot come back.', 'لا يمكن استرجاع الصورة ولا الأرقام.')}</Sure>
       <Sure open={asking === 'photo'} busy={busy} onClose={() => setAsking(undefined)} onYes={() => attempt(() => deletePhoto(id).then(show))} title={say('Delete the photo?', 'حذف الصورة؟')} yes={say('Delete the photo', 'حذف الصورة')}>{say('The numbers stay. The photo cannot come back.', 'تبقى الأرقام، ولا يمكن استرجاع الصورة.')}</Sure>
       <Sure open={asking === 'reopen'} busy={busy} onClose={() => setAsking(undefined)} onYes={() => tell('reopen')} calm title={say('Reopen this invoice?', 'إعادة فتح هذه الفاتورة؟')} yes={say('Reopen', 'إعادة فتح')}>{say('It leaves the total of its month until it is approved again.', 'تخرج من مجموع شهرها إلى أن تُسجّل من جديد.')}</Sure>
-    </AppFrame>
+    </>
   );
-}
-
-/** Asks once more before something that is hard to undo. */
-function Sure({ open, busy, calm, title, yes, onYes, onClose, children }: { open: boolean; busy: boolean; calm?: boolean; title: string; yes: string; onYes: () => void; onClose: () => void; children: ReactNode }) {
-  const say = useSay();
-  return <Dialog title={title} open={open} onClose={onClose} actions={<><Button kind={calm ? 'primary' : 'danger'} busy={busy} onClick={onYes}>{yes}</Button><Button kind="quiet" onClick={onClose}>{say('Cancel', 'إلغاء')}</Button></>}><p className="body">{children}</p></Dialog>;
 }
 
 function Approved({ by, at }: { by: string | null; at: string }) {

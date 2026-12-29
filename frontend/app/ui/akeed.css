@@ -204,6 +204,8 @@ html:not(.js) .ak-js, .js .ak-nojs { display: none !important; }
 .ak-client.is-done .ak-client-n { color: var(--text-soft); }
 .ak-client:hover .heading { text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 3px; }
 .ak-person { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.ak-person > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.ak-person .ak-btn { flex: none; }
 .ak-days { display: grid; gap: var(--space-4); }
 .ak-day { inline-size: 100%; min-block-size: 56px; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); border: 0; background: none; padding: var(--space-2) 0; text-align: start; }
 .ak-day .ak-money { flex: none; }
@@ -230,6 +232,7 @@ html:not(.js) .ak-js, .js .ak-nojs { display: none !important; }
 .ak-table tbody tr.is-on { background: var(--surface-2); }
 .ak-table:not(.ak-compare) :is(th, td):first-child { padding-inline-start: var(--space-3); }
 .ak-table button { min-block-size: 32px; }
+.ak-table thead td { border: 0; }
 .ak-same { text-align: center; }
 .ak-same .ak-line { margin: 2px auto 0; max-inline-size: 180px; }
 
@@ -252,7 +255,7 @@ html:not(.js) .ak-js, .js .ak-nojs { display: none !important; }
 .ak-photo .ak-photo-box:focus-visible { outline-offset: -3px; }
 .ak-photo-page { --fit: 100cqi; position: relative; inline-size: calc(var(--fit) * var(--zoom)); aspect-ratio: var(--ratio); }
 .ak-photo--stage .ak-photo-page { --fit: min(100cqi, 100cqb * var(--ratio)); }
-.ak-photo-page img { position: absolute; left: 50%; top: 50%; max-inline-size: none; block-size: auto; user-select: none; }
+.ak-photo-page > img { position: absolute; left: 50%; top: 50%; max-inline-size: none; block-size: auto; user-select: none; }
 .ak-photo--top { block-size: 340px; }
 .ak-photo--stage { block-size: 460px; }
 .ak-photo-tools { position: absolute; inset-block-end: 8px; right: 8px; display: flex; background: var(--stage); border-radius: 26px; }

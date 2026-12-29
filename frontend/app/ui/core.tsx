@@ -1,6 +1,6 @@
 import { westernDigits } from '@akeed/shared/text';
 import type * as React from 'react';
-import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 
 export type Lang = 'ar' | 'en';
 const LangContext = createContext<Lang>('en');
@@ -21,9 +21,10 @@ export function plural(lang: Lang, n: number, forms: { en: [string, string]; ar:
 }
 
 const LESS = '(prefers-reduced-motion: reduce)';
-const watchMotion = (on: () => void) => { const m = matchMedia(LESS); m.addEventListener('change', on); return () => m.removeEventListener('change', on); };
+/** True while the screen is like this: useMedia('(min-width: 1024px)'). */
+export const useMedia = (query: string) => useSyncExternalStore(useCallback((on: () => void) => { const m = matchMedia(query); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, [query]), () => matchMedia(query).matches, () => false);
 /** True while the person asks for less motion. */
-export const useStill = () => useSyncExternalStore(watchMotion, () => matchMedia(LESS).matches, () => false);
+export const useStill = () => useMedia(LESS);
 
 type Motion = typeof import('./motion');
 let motion: Motion | null = null;

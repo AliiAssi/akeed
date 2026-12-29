@@ -1,6 +1,6 @@
-import { lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Button, Choice, Money, StatusChip } from '../ui/base';
-import { useLang, useMotion, useSay } from '../ui/core';
+import { useLang, useMedia, useMotion, useSay } from '../ui/core';
 import { useFlip } from '../ui/flip';
 import { RecordList } from '../ui/frames';
 import { PhotoView } from '../ui/invoice';
@@ -47,12 +47,11 @@ export function TwoPeople() {
   );
 }
 
-const watchMouse = (on: () => void) => { const q = matchMedia(MOUSE); q.addEventListener('change', on); return () => q.removeEventListener('change', on); };
 /** With a mouse the accountant gets the magnifier, on a phone the buttons that make it larger. */
 function Photo({ lens }: { lens: boolean }) {
-  const say = useSay(), m = useMotion(), mouse = useSyncExternalStore(watchMouse, () => matchMedia(MOUSE).matches, () => false);
+  const say = useSay(), m = useMotion(), mouse = useMedia(MOUSE);
   const alt = say('The paper invoice, in Arabic', 'صورة الفاتورة الورقية');
   if (!lens) return <img src={photo} alt={alt} {...PHOTO} loading="lazy" />;
   const plain = <PhotoView src={photo} alt={alt} {...PHOTO} kind="stage" />;
-  return m && mouse ? <Suspense fallback={<img src={photo} alt={alt} {...PHOTO} />}><FocusLens src={photo} alt={alt} aspectRatio="960 / 1240" radius={6} width={420} /></Suspense> : plain;
+  return m && mouse ? <Suspense fallback={<img src={photo} alt={alt} {...PHOTO} />}><FocusLens src={photo} alt={alt} hint={say('Pin the magnifier', 'تثبيت العدسة')} aspectRatio="960 / 1240" radius={6} width={420} /></Suspense> : plain;
 }

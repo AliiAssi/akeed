@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { sendPhoto, type ApiError, type Invoice } from '../api';
 import { PhotoError, preparePhotos, type Photo, type PhotoProblem } from '../photos';
 
@@ -7,7 +7,7 @@ import { PhotoError, preparePhotos, type Photo, type PhotoProblem } from '../pho
 
 /** `key` is also the upload key of the API: the same photo sent twice is one invoice. */
 export interface Upload {
-  key: string; state: 'preparing' | 'waiting' | 'sending' | 'sent' | 'problem'; percent: number;
+  key: string; shop: number; state: 'preparing' | 'waiting' | 'sending' | 'sent' | 'problem'; percent: number;
   photo?: Photo; problem?: PhotoProblem | 'bad_file' | 'not_found'; invoice?: Invoice;
 }
 interface Kept { key: string; user: number; shop: number; at: number; file: Blob; width: number; height: number }
@@ -37,7 +37,9 @@ export class Uploads {
   private listeners = new Set<() => void>();
   private preparing: Promise<void> = Promise.resolve();
   private stop = new AbortController();
-  constructor(private user: number, private shop: number, private onSent: (invoice: Invoice, photo: Photo) => void) {}
+  /** The open shop puts it in its lists. */
+  onSent: (invoice: Invoice, photo: Photo) => void = () => {};
+  constructor(private user: number) {}
 
   subscribe = (on: () => void) => { this.listeners.add(on); return () => { this.listeners.delete(on); }; };
   get = () => this.now;
@@ -51,34 +53,34 @@ export class Uploads {
     addEventListener('offline', () => this.set({ offline: true }), { signal });
     void photos<Kept[]>('readonly', (store) => store.getAll()).then((kept = []) => {
       const known = new Set(this.now.list.map((u) => u.key));
-      const mine = kept.filter((k) => k.user === this.user && k.shop === this.shop && !known.has(k.key)).sort((a, b) => a.at - b.at);
-      this.set({ list: [...mine.map(({ key, file, width, height }): Upload => ({ key, state: 'waiting', percent: 0, photo: { file, width, height, url: URL.createObjectURL(file) } })), ...this.now.list] });
+      const mine = kept.filter((k) => k.user === this.user && !known.has(k.key)).sort((a, b) => a.at - b.at);
+      this.set({ list: [...mine.map(({ key, shop, file, width, height }): Upload => ({ key, shop, state: 'waiting', percent: 0, photo: { file, width, height, url: URL.createObjectURL(file) } })), ...this.now.list] });
       this.go();
     });
     return () => { this.stop.abort(); clearInterval(timer); };
   }
 
-  add(files: File[]) {
+  add(shop: number, files: File[]) {
     const jobs = files.map((file) => ({ file, key: crypto.randomUUID() }));
-    this.set({ cut: false, list: [...this.now.list, ...jobs.map(({ key }): Upload => ({ key, state: 'preparing', percent: 0 }))] });
+    this.set({ cut: false, list: [...this.now.list, ...jobs.map(({ key }): Upload => ({ key, shop, state: 'preparing', percent: 0 }))] });
     // one after the other: a phone has little memory
-    for (const { file, key } of jobs) this.preparing = this.preparing.then(() => this.prepare(file, key));
+    for (const { file, key } of jobs) this.preparing = this.preparing.then(() => this.prepare(shop, file, key));
   }
-  private async prepare(file: File, first: string) {
+  private async prepare(shop: number, file: File, first: string) {
     let page = 0, last = first;
     try {
       for await (const photo of preparePhotos(file)) {
         if (page === MOST_PAGES) { this.set({ cut: true }); break; }
-        const key = page++ ? crypto.randomUUID() : first, { list } = this.now, ready: Upload = { key, state: 'waiting', percent: 0, photo };
+        const key = page++ ? crypto.randomUUID() : first, { list } = this.now, ready: Upload = { key, shop, state: 'waiting', percent: 0, photo };
         if (key === first) { if (!list.some((u) => u.key === first)) return; this.change(key, ready); }
         else { const at = list.findIndex((u) => u.key === last) + 1; this.set({ list: [...list.slice(0, at), ready, ...list.slice(at)] }); }
         last = key;
-        await photos('readwrite', (store) => store.put({ key, user: this.user, shop: this.shop, at: Date.now(), file: photo.file, width: photo.width, height: photo.height } satisfies Kept));
+        await photos('readwrite', (store) => store.put({ key, user: this.user, shop, at: Date.now(), file: photo.file, width: photo.width, height: photo.height } satisfies Kept));
         this.go();
       }
     } catch (e) {
       const problem = e instanceof PhotoError ? e.problem : 'broken';
-      if (page) this.set({ list: [...this.now.list, { key: crypto.randomUUID(), state: 'problem', percent: 0, problem }] });
+      if (page) this.set({ list: [...this.now.list, { key: crypto.randomUUID(), shop, state: 'problem', percent: 0, problem }] });
       else this.change(first, { state: 'problem', problem });
     }
   }
@@ -91,10 +93,10 @@ export class Uploads {
     if (!next.length && this.now.offline && navigator.onLine) this.set({ offline: false });
     for (const upload of next) void this.send(upload);
   }
-  private async send({ key, photo }: Upload) {
+  private async send({ key, shop, photo }: Upload) {
     this.change(key, { state: 'sending', percent: 0 });
     try {
-      const invoice = await sendPhoto(this.shop, key, photo!.file, (percent) => this.change(key, { percent }));
+      const invoice = await sendPhoto(shop, key, photo!.file, (percent) => this.change(key, { percent }));
       await photos('readwrite', (store) => store.delete(key));
       this.change(key, { state: 'sent', invoice });
       if (this.stop.signal.aborted) return;
@@ -118,5 +120,8 @@ export class Uploads {
   tidy() { this.set({ cut: false, list: this.now.list.filter((u) => u.state !== 'sent') }); }
 }
 
-const NONE: UploadsNow = { list: [], offline: false, cut: false };
-export const useUploads = (uploads: Uploads | undefined) => useSyncExternalStore(uploads?.subscribe ?? (() => () => {}), uploads?.get ?? (() => NONE), () => NONE);
+/** Those of one shop, or all of them. */
+export function useUploads(uploads: Uploads, shop?: number): UploadsNow {
+  const now = useSyncExternalStore(uploads.subscribe, uploads.get, uploads.get);
+  return useMemo(() => (shop ? { ...now, list: now.list.filter((u) => u.shop === shop) } : now), [now, shop]);
+}

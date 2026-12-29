@@ -41,16 +41,16 @@ export interface InvoiceDotsProps { kind?: 'clients' | 'test'; groups: { kind: '
 /** One square for each invoice. More than 80 becomes one bar. */
 export function InvoiceDots({ kind = 'clients', groups, label }: InvoiceDotsProps) {
   const total = groups.reduce((n, g) => n + g.count, 0);
-  if (kind === 'clients' && total > 80) return <span className="ak-bar" role="img" aria-label={label}>{groups.map((g) => <i key={g.kind} className={`ak-dot--${g.kind}`} style={{ flexGrow: g.count }} />)}</span>;
+  if (kind === 'clients' && total > 80) return <span className="ak-bar" role="img" aria-label={label}>{groups.filter((g) => g.count).map((g) => <i key={g.kind} className={`ak-dot--${g.kind}`} style={{ flexGrow: g.count }} />)}</span>;
   return <span className={`ak-dots ak-dots--${kind}`} role="img" aria-label={label}>{groups.flatMap((g) => Array.from({ length: g.count }, (_, i) => <i key={g.kind + i} className={`ak-dot--${g.kind}`} />))}</span>;
 }
 
 // ---------------------------------------------------------------- RecordList
 export interface InvoiceRow { id: string; supplier?: string | null; number?: string | null; date?: string; total?: string | null; currency?: string; status: Status; photo?: string }
-export interface ClientRow { id: string; name: string; approved: number; total: number }
+export interface ClientRow { id: string; name: string; approved: number; total: number; /** open because a number is in doubt */ check?: number }
 export interface PersonRow { id: string; name: string; email: string }
-export interface RecordListProps { kind: 'strip' | 'days' | 'table' | 'queue' | 'clients' | 'people'; rows: any[]; label: string; chosen?: string; loading?: boolean; onOpen?: (id: string) => void; onRemove?: (id: string) => void }
-export function RecordList({ kind, rows, label, chosen, loading, onOpen, onRemove }: RecordListProps) {
+export interface RecordListProps { kind: 'strip' | 'days' | 'table' | 'queue' | 'clients' | 'people'; rows: any[]; label: string; chosen?: string; loading?: boolean; onOpen?: (id: string) => void; /** a look at it: the mouse or the keyboard is on it */ onNear?: (id: string) => void; onRemove?: (id: string) => void }
+export function RecordList({ kind, rows, label, chosen, loading, onOpen, onNear, onRemove }: RecordListProps) {
   const say = useSay(), lang = useLang();
   if (loading) return <div className={`ak-list ak-list--loading`} aria-busy="true" aria-label={label}>{[72, 54, 63].map((w) => <div key={w} className="ak-list-row"><Line state="ready" height={14} weight={8} length={w * 3} /></div>)}</div>;
   const who = (r: InvoiceRow) => <bdi>{r.supplier ?? say('Supplier not read', 'لم يُقرأ اسم المورّد')}</bdi>;
@@ -59,8 +59,8 @@ export function RecordList({ kind, rows, label, chosen, loading, onOpen, onRemov
       <ul className={`ak-${kind}`} aria-label={label}>
         {(rows as InvoiceRow[]).map((r) => (
           <li key={r.id}><button type="button" className={chosen === r.id ? 'is-on' : ''} aria-current={chosen === r.id || undefined} onClick={() => onOpen?.(r.id)}>
-            <span className="ak-thumb ak-stage">{r.photo ? <img src={r.photo} alt="" /> : <bdi className="label">{r.supplier}</bdi>}</span>
-            <span className="ak-strip-t"><StatusChip status={r.status} compact={kind === 'queue'} />{kind === 'queue' && <><span className="small">{who(r)}</span><Money value={r.total} currency={r.currency} /></>}</span>
+            {kind === 'strip' && <span className="ak-thumb ak-stage">{r.photo ? <img src={r.photo} alt="" /> : <bdi className="label">{r.supplier}</bdi>}</span>}
+            <span className="ak-strip-t">{kind === 'queue' && <><span className="small">{who(r)}</span><Money value={r.total} currency={r.currency} /></>}<StatusChip status={r.status} compact={kind === 'queue'} /></span>
           </button></li>
         ))}
       </ul>
@@ -69,12 +69,12 @@ export function RecordList({ kind, rows, label, chosen, loading, onOpen, onRemov
     return (
       <ul className="ak-list" aria-label={label}>
         {(rows as ClientRow[]).map((c) => {
-          const open = c.total - c.approved;
+          const open = c.total - c.approved, check = c.check ?? 0;
           return (
             <li key={c.id}><button type="button" className={`ak-client ${open ? '' : 'is-done'}`} onClick={() => onOpen?.(c.id)}>
               <bdi className="heading">{c.name}</bdi>
-              <span className="body ak-client-n">{open ? plural(lang, open, { en: ['# open', '# open'], ar: { one: 'واحدة مفتوحة', two: 'اثنتان مفتوحتان', other: '# مفتوحة' } }) : say('complete', 'مكتمل')}</span>
-              {open > 0 && <InvoiceDots groups={[{ kind: 'approved', count: c.approved }, { kind: 'open', count: open }]} label={say(`${c.approved} of ${c.total} approved`, `${c.approved} من ${c.total} مسجّلة`)} />}
+              <span className="body ak-client-n">{open > check ? plural(lang, open, { en: ['# open', '# open'], ar: { one: 'واحدة مفتوحة', two: 'اثنتان مفتوحتان', other: '# مفتوحة' } }) : !open && (c.total ? say('complete', 'مكتمل') : say('nothing received', 'لم يصل شيء'))}{open > check && check > 0 && say(', ', '، ')}{check > 0 && say(`${check} to check`, `${check} للمراجعة`)}</span>
+              {open > 0 && <InvoiceDots groups={[{ kind: 'approved', count: c.approved }, { kind: 'marked', count: check }, { kind: 'open', count: open - check }]} label={say(`${c.approved} of ${c.total} approved`, `${c.approved} من ${c.total} مسجّلة`)} />}
               <Icon name="forward" size={20} />
             </button></li>
           );
@@ -91,7 +91,7 @@ export function RecordList({ kind, rows, label, chosen, loading, onOpen, onRemov
     <div className="ak-scroll"><table role="table" className="ak-table" aria-label={label}>
       <thead role="rowgroup" className="small ak-soft"><tr role="row"><th role="columnheader">{say('Date', 'التاريخ')}</th><th role="columnheader">{say('Supplier', 'المورّد')}</th><th role="columnheader" className="ak-hide-narrow">{say('Invoice', 'الفاتورة')}</th><th role="columnheader" className="ak-end">{say('Total', 'المجموع')}</th><th role="columnheader">{say('Status', 'الحالة')}</th></tr></thead>
       <tbody role="rowgroup">{(rows as InvoiceRow[]).map((r) => (
-        <tr key={r.id} role="row" className={chosen === r.id ? 'is-on' : ''} onClick={() => onOpen?.(r.id)}>
+        <tr key={r.id} role="row" className={chosen === r.id ? 'is-on' : ''} onClick={() => onOpen?.(r.id)} onPointerEnter={(e) => { if (e.pointerType === 'mouse') onNear?.(r.id); }} onFocus={() => onNear?.(r.id)}>
           <td role="cell" className="small"><bdi dir="ltr">{r.date ?? '–'}</bdi></td><td role="cell" className="body"><button type="button" className="ak-plain" aria-current={chosen === r.id || undefined}>{who(r)}</button></td><td role="cell" className="small ak-hide-narrow"><bdi dir="ltr">{r.number ?? '–'}</bdi></td>
           <td role="cell" className="ak-end"><Money value={r.total} currency={r.currency} /></td><td role="cell"><StatusChip status={r.status} compact /></td>
         </tr>))}</tbody>

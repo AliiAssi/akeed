@@ -86,6 +86,8 @@ fails it becomes `failed`: read it again, or type the values.
 - `possible_duplicate_of` lists invoices of the same shop that look like the same one: the same total
   and currency, and either the same number or the same supplier and date. Once one copy is approved,
   the other is blocked until you delete it or answer `not_duplicate_of`.
+- `GET /shops?month=2027-01` counts each shop's invoices of the month: received, approved, ready,
+  needs_check, failed and reading.
 - `GET /shops/{id}/export?month=2027-01` gives the rows and the totals of a month, one total for each
   currency. The website makes the Excel file from it.
 - Amounts are exact text, such as `"38.3"`, so no digit is lost.

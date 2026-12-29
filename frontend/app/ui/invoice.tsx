@@ -1,7 +1,7 @@
 import type * as React from 'react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { InvoiceValues } from '@akeed/shared/invoice';
-import { useSay, useLang, plural, same, formatNumber, shortDate } from './core';
+import { useSay, useLang, useMedia, plural, same, formatNumber, shortDate } from './core';
 import { Button, Icon, Line, Money, StatusChip } from './base';
 import { monthName } from './frames';
 
@@ -49,10 +49,11 @@ export function UploadList({ items, onRetry, onRemove, onOpen }: UploadListProps
 }
 
 // ---------------------------------------------------------------- PhotoView
-export interface PhotoViewProps { src?: string; alt: string; width: number; height: number; kind?: 'top' | 'stage'; state?: 'shown' | 'loading' | 'deleted' | 'problem' }
+export interface PhotoViewProps { src?: string; alt: string; width: number; height: number; kind?: 'top' | 'stage'; state?: 'shown' | 'loading' | 'deleted' | 'problem'; /** for hours of work: a magnifier follows the mouse, and Alt + Z makes the photo larger */ desk?: boolean }
+const FocusLens = lazy(() => import('./lens'));
 /** `top` fills the width and scrolls, `stage` shows the whole page. Both can be made larger, moved and turned. */
-export function PhotoView({ src, alt, width, height, kind = 'top', state = 'shown' }: PhotoViewProps) {
-  const say = useSay(), box = useRef<HTMLDivElement>(null), [zoom, setZoom] = useState(1), [turn, setTurn] = useState(0);
+export function PhotoView({ src, alt, width, height, kind = 'top', state = 'shown', desk }: PhotoViewProps) {
+  const say = useSay(), box = useRef<HTMLDivElement>(null), [zoom, setZoom] = useState(1), [turn, setTurn] = useState(0), mouse = useMedia('(hover: hover)');
   const lies = turn % 180 !== 0, w = lies ? height : width, h = lies ? width : height;
   const middle = useRef<{ x: number; y: number }>(undefined);
   // the point that was in the middle stays there
@@ -65,13 +66,20 @@ export function PhotoView({ src, alt, width, height, kind = 'top', state = 'show
     const b = box.current, m = middle.current;
     if (b && m) b.scrollTo(m.x * b.scrollWidth - b.clientWidth / 2, m.y * b.scrollHeight - b.clientHeight / 2);
   }, [zoom]);
+  useEffect(() => {
+    if (!desk) return;
+    const down = (e: KeyboardEvent) => { if (e.altKey && e.code === 'KeyZ' && box.current) { e.preventDefault(); resize(zoom > 1 ? 1 : 2.2); } };
+    addEventListener('keydown', down);
+    return () => removeEventListener('keydown', down);
+  }, [desk, zoom]);
   if (state !== 'shown' || !src)
     return <figure className={`ak-photo ak-stage ak-photo--${kind}`}><div className="ak-photo-none"><Line state={state === 'loading' ? 'reading' : 'broken'} length={96} height={22} /><p className="label">{state === 'loading' ? say('Loading the photo', 'تحميل الصورة') : state === 'deleted' ? say('The photo was deleted. The numbers are still here.', 'حُذفت الصورة. الأرقام ما زالت هنا.') : say('The photo did not load.', 'لم تُحمّل الصورة.')}</p></div></figure>;
+  const paper = <img src={src} alt={alt} width={width} height={height} draggable={false} style={{ inlineSize: `${(width / w) * 100}%`, transform: `translate(-50%,-50%) rotate(${turn}deg)` }} />;
   return (
     <figure className={`ak-photo ak-stage ak-photo--${kind}`}>
       <div ref={box} className="ak-photo-box" dir="ltr" tabIndex={0} role="group" aria-label={say('The photo. It can be scrolled.', 'الصورة. يمكن تحريكها.')}
         onPointerMove={(e) => { if (e.pointerType === 'mouse' && e.buttons === 1) e.currentTarget.scrollBy(-e.movementX, -e.movementY); }} onDoubleClick={() => resize(zoom > 1 ? 1 : 2.2)}>
-        <div className="ak-photo-page" style={{ '--ratio': w / h, '--zoom': zoom }}><img src={src} alt={alt} width={width} height={height} draggable={false} style={{ inlineSize: `${(width / w) * 100}%`, transform: `translate(-50%,-50%) rotate(${turn}deg)` }} /></div>
+        <div className="ak-photo-page" style={{ '--ratio': w / h, '--zoom': zoom }}>{desk && mouse && zoom === 1 && !turn ? <Suspense fallback={paper}><FocusLens src={src} alt={alt} hint={say('Pin the magnifier', 'تثبيت العدسة')} aspectRatio={`${w} / ${h}`} radius={0} /></Suspense> : paper}</div>
       </div>
       <figcaption className="ak-photo-tools" dir="ltr">
         <button type="button" className="ak-iconbtn" aria-label={say('Smaller', 'تصغير')} aria-disabled={zoom === 1} onClick={() => resize(zoom / 1.5)}><Icon name="minus" /></button>
@@ -109,8 +117,8 @@ export function sheetOf(v: InvoiceValues<string>): Invoice {
     lines: v.lines.map((l) => ({ name: l.description ?? '–', quantity: l.quantity ?? '–', price: l.unit_price ?? '–', discount: maybe(l.discount), total: l.line_total ?? '' })),
   };
 }
-export interface InvoiceSheetProps { invoice: Invoice; mode?: 'short' | 'full' | 'compare'; other?: Invoice; children?: React.ReactNode }
-export function InvoiceSheet({ invoice: v, mode = 'full', other, children }: InvoiceSheetProps) {
+export interface InvoiceSheetProps { invoice: Invoice; mode?: 'short' | 'full' | 'compare'; other?: Invoice; /** the parts that need an answer: "line 2" */ doubts?: string[]; /** the one that is asked right now */ asked?: string; children?: React.ReactNode }
+export function InvoiceSheet({ invoice: v, mode = 'full', other, doubts = [], asked, children }: InvoiceSheetProps) {
   const say = useSay(), lang = useLang();
   const T = { supplier: say('Supplier', 'المورّد'), number: say('Number', 'الرقم'), date: say('Date', 'التاريخ'), total: say('Total', 'المجموع') };
   if (mode === 'compare' && other) {
@@ -119,29 +127,31 @@ export function InvoiceSheet({ invoice: v, mode = 'full', other, children }: Inv
       [T.date, <bdi dir="ltr">{v.date}</bdi>, <bdi dir="ltr">{other.date}</bdi>, v.date === other.date], [T.total, <Money value={v.total} currency={v.currency} />, <Money value={other.total} currency={other.currency} />, same(v.total, other.total)]];
     return <table className="ak-table ak-compare"><thead className="small ak-soft"><tr><td /><th>{say('This one', 'هذه')}</th><th>{say('The other', 'الأخرى')}</th></tr></thead><tbody className="body">{rows.map(([l, a, b, eq], i) => <tr key={i}><td className="small ak-soft">{l}</td>{eq ? <td colSpan={2} className="ak-same">{a}<Line state="sure" height={14} weight={3} /></td> : <><td>{a}</td><td>{b}</td></>}</tr>)}</tbody></table>;
   }
+  const mark = (part: string) => doubts.includes(part) && <span className="ak-q" role="img" aria-label={say('not sure', 'غير مؤكد')} data-asked={part === asked || undefined}>{say('?', '؟')}</span>;
   const few = plural(lang, v.lines.length, { en: ['1 line', '# lines'], ar: { zero: 'لا أسطر', one: 'سطر واحد', two: 'سطران', few: '# أسطر', other: '# سطراً' } });
   return (
     <section className="ak-sheet">
       <div className="ak-sheet-h" style={{ '--n': v.total.length + (v.currency === 'USD' ? 1 : 4) }}>
-        <Money value={v.total} currency={v.currency} size="xl" />{v.totalLbp && <Money value={v.totalLbp} currency="LBP" />}
-        <p className="heading"><bdi>{v.supplier}</bdi></p><p className="body ak-soft"><bdi dir="ltr">{v.date}</bdi>{v.number && <>{say(', no. ', '، رقم ')}<bdi dir="ltr">{v.number}</bdi></>}</p>
+        <p><Money value={v.total} currency={v.currency} size="xl" />{mark('currency')}</p>{(v.totalLbp || mark('total_lbp')) && <p><Money value={v.totalLbp} currency="LBP" />{mark('total_lbp')}</p>}
+        <p className="heading"><bdi>{v.supplier}</bdi>{mark('supplier')}</p><p className="body ak-soft"><bdi dir="ltr">{v.date}</bdi>{mark('date')}{(v.number || mark('invoice_number')) && <>{say(', no. ', '، رقم ')}<bdi dir="ltr">{v.number ?? '–'}</bdi>{mark('invoice_number')}</>}</p>
       </div>
-      {mode === 'short' ? <details className="ak-more"><summary className="label"><span>{few}{say(', VAT ', '، الضريبة ')}<Money value={v.vat} currency={v.currency} /></span><Icon name="down" size={20} /></summary><Lines v={v} /></details>
-        : <><Lines v={v} /><Sums v={v} />{v.approvedBy && <p className="ak-sheet-ok"><StatusChip status="approved" /><span className="small ak-soft">{v.approvedBy}</span></p>}</>}
+      {mode === 'short' ? <details className="ak-more"><summary className="label"><span>{few}{say(', VAT ', '، الضريبة ')}<Money value={v.vat} currency={v.currency} /></span><Icon name="down" size={20} /></summary><Lines v={v} mark={mark} /></details>
+        : <><Lines v={v} mark={mark} /><Sums v={v} mark={mark} />{v.approvedBy && <p className="ak-sheet-ok"><StatusChip status="approved" /><span className="small ak-soft">{v.approvedBy}</span></p>}</>}
       {children}
     </section>
   );
 }
-function Lines({ v }: { v: Invoice }) {
+type Mark = (part: string) => React.ReactNode;
+function Lines({ v, mark }: { v: Invoice; mark: Mark }) {
   const places = v.currency === 'LBP' ? 0 : 2;
-  return <ul className="ak-lines">{v.lines.map((l, i) => <li key={i}><bdi className="body">{l.name}</bdi><span className="ak-lines-n" dir="ltr"><span className="small ak-soft">{l.quantity} × {formatNumber(l.price, places)}{l.discount && ` − ${formatNumber(l.discount, places)}`}</span><Money value={l.total} currency={v.currency} bare /></span></li>)}</ul>;
+  return <ul className="ak-lines">{v.lines.map((l, i) => <li key={i}><span className="body"><bdi>{l.name}</bdi>{mark(`line ${i + 1}`)}</span><span className="ak-lines-n" dir="ltr"><span className="small ak-soft">{l.quantity} × {formatNumber(l.price, places)}{l.discount && ` − ${formatNumber(l.discount, places)}`}</span><Money value={l.total} currency={v.currency} bare /></span></li>)}</ul>;
 }
-function Sums({ v }: { v: Invoice }) {
+function Sums({ v, mark }: { v: Invoice; mark: Mark }) {
   const say = useSay(), row = (name: string, value?: string) => value !== undefined && <div className="body"><dt className="ak-soft">{name}</dt><dd><Money value={value} currency={v.currency} bare /></dd></div>;
   return (
     <dl className="ak-sums">
-      {row(say('Subtotal', 'المجموع قبل الضريبة'), v.subtotal)}{row(say('VAT', 'الضريبة'), v.vat)}{row(say('Shipping', 'النقل'), v.shipping)}{row(say('Rounding', 'التدوير'), v.rounding)}
-      <div className="label"><dt>{say('Total', 'المجموع العام')}</dt><dd><Money value={v.total} currency={v.currency} /></dd></div>
+      {mark('line list') && <div className="body"><dt className="ak-soft">{say('All lines', 'كل الأسطر')}</dt><dd>{mark('line list')}</dd></div>}{row(say('Subtotal', 'المجموع قبل الضريبة'), v.subtotal)}{row(say('VAT', 'الضريبة'), v.vat)}{row(say('Shipping', 'النقل'), v.shipping)}{row(say('Rounding', 'التدوير'), v.rounding)}
+      <div className="label"><dt>{say('Total', 'المجموع العام')}{mark('totals')}</dt><dd><Money value={v.total} currency={v.currency} /></dd></div>
     </dl>
   );
 }

@@ -10,5 +10,8 @@ export interface ShopMonthDTO {
   name: string;
   received: number;
   approved: number;
-  to_check: number;
+  ready: number;
+  needs_check: number;
+  failed: number;
+  reading: number;
 }

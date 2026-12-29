@@ -3,15 +3,17 @@ import { MemoryRouter } from 'react-router';
 import { expect, test } from 'vitest';
 import type { Invoice } from '../app/api';
 import Home from '../app/inside/home';
-import { monthOf, ShopContext, type ShopState } from '../app/inside/shop';
+import { InsideContext, monthOf, nextOf, queueOf, ShopContext, type InsideState, type ShopState } from '../app/inside/shop';
+import { Uploads } from '../app/inside/uploads';
 import { LangProvider, type Lang } from '../app/ui/core';
 
 const invoice = (id: number, total: string, currency: string, more: Partial<Invoice> = {}): Invoice => ({
   id, shop_id: 1, status: 'approved', failure: null, flags: [], confirmed: [], possible_duplicate_of: [], has_photo: false, approved_by: 'Samer', approved_at: '2026-12-29T10:00:00Z', created_at: '2026-12-29T09:00:00Z',
   values: { supplier: 'Cedar Lane', invoice_number: '1', date: '2026-12-03', currency, lines: [], subtotal: total, tax: '0', shipping: '0', rounding: '0', total, total_lbp: '0' }, ...more,
 });
+const person = (role: 'shop' | 'accountant') => ({ user: { id: 1, name: 'Samer', email: 's@example.com', role }, month: '2026-12', uploads: new Uploads(1), clients: {} }) as unknown as InsideState;
 const home = (lang: Lang, state: Partial<ShopState>) => renderToStaticMarkup(
-  <MemoryRouter><LangProvider value={lang}><ShopContext value={{ shop: { id: 1, name: 'Corner Gifts' }, user: { name: 'Samer', email: 's@example.com' }, month: '2026-12', scroll: { current: 0 }, ...state } as ShopState}><Home /></ShopContext></LangProvider></MemoryRouter>);
+  <MemoryRouter><LangProvider value={lang}><InsideContext value={person('shop')}><ShopContext value={{ ...person('shop'), shop: { id: 1, name: 'Corner Gifts' }, scroll: { current: 0 }, ...state } as ShopState}><Home /></ShopContext></InsideContext></LangProvider></MemoryRouter>);
 
 test('an invoice belongs to the month on the paper, or to the day it arrived', () => {
   expect(monthOf(invoice(1, '1', 'USD'))).toBe('2026-12');
@@ -33,4 +35,27 @@ test('what needs somebody is counted in good Arabic', () => {
   expect(open(2)).toContain('>فاتورتان تنتظرانك<');
   expect(open(5)).toContain('>5 فواتير تنتظرك<');
   expect(open(12)).toContain('>12 فاتورة تنتظرك<');
+});
+
+test('the clients of an accountant: who needs them most comes first', () => {
+  const client = (id: number, name: string, received: number, approved: number, needs_check = 0) => ({ id, name, received, approved, needs_check, ready: 0, failed: 0, reading: 0 });
+  const clients = (list: ReturnType<typeof client>[], lang: Lang = 'en') => renderToStaticMarkup(<MemoryRouter><LangProvider value={lang}><InsideContext value={{ ...person('accountant'), clients: { '2026-12': list } }}><Home /></InsideContext></LangProvider></MemoryRouter>);
+  const page = clients([client(1, 'Aley Books', 4, 4), client(2, 'Blue Door', 9, 2, 3), client(3, 'Cedar', 3, 1), client(4, 'Byblos', 3, 1)]);
+  expect(page).toContain('11 invoices are open, in 3 shops.');
+  expect(['Blue Door', 'Byblos', 'Cedar', 'Aley Books'].map((name) => page.indexOf(name))).toEqual([...['Blue Door', 'Byblos', 'Cedar', 'Aley Books'].map((name) => page.indexOf(name))].sort((a, b) => a - b));
+  expect(page).toContain('7 open, 3 to check');
+  expect(clients([client(1, 'Cedar', 4, 2), client(2, 'Zaatar', 0, 0)], 'ar')).toContain('فاتورتان مفتوحتان، في محل واحد.');
+  expect(clients([client(1, 'Cedar', 4, 4), client(2, 'Zaatar', 0, 0)])).toContain('December is complete.');
+  expect(clients([client(1, 'Cedar', 0, 0)])).toContain('Nothing received in December.');
+  expect(clients([])).toContain('s@example.com');
+});
+
+test('the accountant goes through one month in the order of the dates, and past the end to what was left out', () => {
+  const at = (id: number, date: string | null, status: Invoice['status'] = 'needs_check') => { const i = invoice(id, '1', 'USD', { status }); return { ...i, values: { ...i.values, date } }; };
+  const queue = queueOf([at(1, '2026-12-20'), at(2, '2026-12-01', 'ready'), at(3, '2026-11-30'), at(4, null), at(5, '2026-12-05', 'reading'), at(6, '2026-12-01', 'failed')], '2026-12');
+  expect(queue.map((i) => i.id)).toEqual([4, 2, 6, 1]);
+  expect(nextOf(queue, 2)?.id).toBe(6);
+  expect(nextOf(queue, 1)?.id).toBe(4);
+  expect(nextOf(queue, 99)?.id).toBe(4); // an approved one is open
+  expect(nextOf(queue.slice(0, 1), 4)).toBeUndefined();
 });

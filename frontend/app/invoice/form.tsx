@@ -47,7 +47,7 @@ export function PartForm({ parts, values, onSave, onBack, busy }: PartFormProps)
   const rowName = { quantity: say('Quantity', 'العدد'), unit_price: say('Price of one', 'سعر الوحدة'), discount: say('Discount', 'الحسم'), line_total: say('Total', 'المجموع') };
   const currencies = [...new Set(['USD', 'LBP', 'EUR', ...(values.currency ? [values.currency] : [])])];
   return (
-    <form id={id} className="q-form" noValidate onSubmit={(e) => { e.preventDefault(); send(); }}>
+    <form id={id} className="q-form" noValidate onSubmit={(e) => { e.preventDefault(); send(); }} onKeyDown={(e) => { if (e.key === 'Escape') onBack?.(); }}>
       {has('supplier') && <Field label={say('Supplier', 'المورّد')} value={draft.supplier ?? ''} onChange={(supplier) => set({ supplier })} error={problem('supplier', draft.supplier)} />}
       {(has('invoice_number') || has('date')) && <div className="q-two">
         {has('invoice_number') && <Field label={say('Invoice number', 'رقم الفاتورة')} hint={say('Leave it empty if there is none', 'اتركه فارغاً إذا لم تجد رقماً')} value={draft.invoice_number ?? ''} onChange={(invoice_number) => set({ invoice_number })} />}

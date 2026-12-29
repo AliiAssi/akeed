@@ -5,6 +5,8 @@ import './FocusLens.css';
 export interface FocusLensProps {
   src: string;
   alt?: string;
+  /** Added for Akeed: what pressing it does, in the language of the page. */
+  hint?: string;
   zoom?: number;
   diameter?: number;
   refraction?: number;
@@ -127,6 +129,7 @@ function magnifier(el: HTMLCanvasElement, img: HTMLImageElement) {
 export default function FocusLens({
   src,
   alt = 'Image',
+  hint = 'Pin magnifier',
   zoom = 2.4,
   diameter = 140,
   refraction = 0.8,
@@ -259,7 +262,7 @@ export default function FocusLens({
       style={{ width, aspectRatio, borderRadius: radius, '--fl-scale': visible ? 1 : 0.72 } as CSSProperties}
       type="button"
       aria-pressed={pinned}
-      aria-label={`${alt}. Pin magnifier`}
+      aria-label={`${alt}. ${hint}`}
       data-visible={visible}
       onPointerEnter={track}
       onPointerMove={track}

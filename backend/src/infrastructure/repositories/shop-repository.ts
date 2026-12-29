@@ -8,6 +8,8 @@ export const shopsOf = (user: string) =>
   `(SELECT id FROM shops WHERE owner_id = ${user}
     UNION ALL SELECT shop_id FROM shop_accountants WHERE user_id = ${user})`;
 
+const STATUSES = ['approved', 'ready', 'needs_check', 'failed', 'reading'];
+
 export class ShopRepository implements IShopRepository {
   constructor(private readonly db: D1Database) {}
 
@@ -22,8 +24,7 @@ export class ShopRepository implements IShopRepository {
     const { results } = await this.db
       .prepare(
         `SELECT s.id, s.name, count(i.id) AS received,
-                count(i.id) FILTER (WHERE i.status = 'approved') AS approved,
-                count(i.id) FILTER (WHERE i.status <> 'approved') AS to_check
+                ${STATUSES.map((status) => `count(i.id) FILTER (WHERE i.status = '${status}') AS ${status}`).join()}
          FROM shops s LEFT JOIN invoices i ON i.shop_id = s.id AND i.month = ?2
          WHERE s.id IN ${shopsOf('?1')} GROUP BY s.id ORDER BY s.name, s.id`,
       )
