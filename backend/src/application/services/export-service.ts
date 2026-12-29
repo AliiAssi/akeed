@@ -25,11 +25,11 @@ export class ExportService implements IExportService {
 
 const sum = (...values: (Money | null)[]) => fromUnits(values.reduce((all, x) => all + toUnits(x ?? '0'), 0n));
 
-export function toRow({ values, approved_by }: InvoiceDTO): ExportRowDTO {
+export function toRow({ id, values, approved_by }: InvoiceDTO): ExportRowDTO {
   const { date, supplier, invoice_number, currency, subtotal, tax, total } = values;
   const lira = currency === 'LBP' ? total : values.total_lbp;
   return {
-    date, supplier, invoice_number, currency, subtotal, tax,
+    id, date, supplier, invoice_number, currency, subtotal, tax,
     shipping_and_rounding: sum(values.shipping, values.rounding),
     total,
     total_lbp: lira === '0' ? null : lira, // 0: no lira total is printed

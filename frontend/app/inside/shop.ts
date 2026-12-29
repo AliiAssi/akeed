@@ -18,6 +18,8 @@ export const byDate = (list: Invoice[]) => [...list].sort((a, b) => (a.values.da
 export const queueOf = (open: Invoice[] | undefined, month: string) => byDate((open ?? []).filter((i) => i.status !== 'reading' && monthOf(i) === month));
 /** The one after it. After the last one: the first that is left. */
 export const nextOf = (queue: Invoice[], id: number): Invoice | undefined => queue.slice(queue.findIndex((i) => i.id === id) + 1).concat(queue).find((i) => i.id !== id);
+/** Dollars, then lira, then the others. */
+export const byCurrency = (a: string, b: string) => { const place = (c: string) => ['USD', 'LBP'].indexOf(c) + 1 || 9; return place(a) - place(b) || a.localeCompare(b); };
 /** The last 12, and the chosen one if it is older or still to come. */
 export function lastMonths(chosen: string) {
   const list = Array.from({ length: 12 }, (_, i) => monthBefore(thisMonth(), i));

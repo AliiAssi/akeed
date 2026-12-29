@@ -5,6 +5,7 @@ import { plural, shortDate, useLang, useMedia, useSay } from '../ui/core';
 import { AppFrame, monthName, MonthPicker, RecordList } from '../ui/frames';
 import { PhotoInput, PhotoView } from '../ui/invoice';
 import './desk.css';
+import { Excel } from './download';
 import { isOff, MeButton, Sums, Unreachable } from './parts';
 import { byDate, lastMonths, monthOf, queueOf, useGo, usePicture, useShop, WIDE } from './shop';
 import { useUploads } from './uploads';
@@ -13,7 +14,7 @@ import { useUploads } from './uploads';
 export default function Month() {
   const say = useSay(), lang = useLang(), go = useGo(), { shop, open, recorded, month, setMonth, problem, load, uploads } = useShop(), wide = useMedia(WIDE);
   const { list, offline } = useUploads(uploads, shop?.id), waiting = list.filter((u) => u.state !== 'sent').length;
-  const [tab, setTab] = useState<string>(), [near, setNear] = useState<string>(), page = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState<string>(), [near, setNear] = useState<string>(), [excel, setExcel] = useState(false), page = useRef<HTMLDivElement>(null);
   useEffect(() => { scrollTo({ top: 0, behavior: 'instant' }); }, []);
   const change = (next: string) => { setMonth(next); setTab(undefined); };
 
@@ -47,7 +48,8 @@ export default function Month() {
           : <Sums invoices={recorded} month={month}>{complete ? say('The month is complete.', 'اكتمل هذا الشهر.') : all.length ? say(`${recorded.length} of ${all.length} approved so far`, `${recorded.length} من ${all.length} مسجّلة حتى الآن`) : say(`Nothing received in ${monthName(month, lang, false)}.`, `لم تصل فواتير في ${monthName(month, lang, false)}.`)}</Sums>}
         <div className="d-go">
           {queue[0] && <Button kind="primary" onClick={() => go(`invoices/${queue[0]!.id}`)}>{say('Start checking', 'بدء المراجعة')}</Button>}
-          <div className="s-add"><Button kind={queue[0] ? 'secondary' : 'primary'} icon="plus" onClick={() => go('add/')}>{say('Add invoices', 'إضافة فواتير')}</Button></div>
+          <div className="s-add"><Button kind={queue[0] || recorded?.length ? 'secondary' : 'primary'} icon="plus" onClick={() => go('add/')}>{say('Add invoices', 'إضافة فواتير')}</Button></div>
+          {all.length > 0 && <Button kind={!queue[0] && recorded?.length ? 'primary' : 'secondary'} icon="excel" onClick={() => setExcel(true)}>Excel</Button>}
         </div>
       </section>
       <div className="s-sheet">
@@ -72,6 +74,7 @@ export default function Month() {
             )}
           </>}
       </div>
+      <Excel open={excel} onClose={() => setExcel(false)} />
     </AppFrame>
   );
 }

@@ -7,7 +7,7 @@ import { Button, Dialog, EmptyState, Icon, Line, Money, Notice } from '../ui/bas
 import { plural, useLang, useSay } from '../ui/core';
 import { AppFrame, monthName, RecordList } from '../ui/frames';
 import { keepLang, ThemeChoice } from '../ui/site';
-import { monthOf, useGo, useInside, usePicture, useShop } from './shop';
+import { byCurrency, monthOf, useGo, useInside, usePicture, useShop } from './shop';
 import { useUploads } from './uploads';
 
 // Small parts that several pages use after signing in.
@@ -79,8 +79,8 @@ export function Sure({ open, busy, calm, title, yes, onYes, onClose, children }:
 
 /** One number for each currency. They are never added together. */
 export function Sums({ invoices, month, children }: { invoices: Invoice[]; month: string; /** instead of "3 approved" */ children?: ReactNode }) {
-  const lang = useLang(), order = ['USD', 'LBP'], place = (c: string) => (order.indexOf(c) + 1 || 9);
-  const currencies = [...new Set(invoices.map((i) => i.values.currency!))].sort((a, b) => place(a) - place(b) || a.localeCompare(b));
+  const lang = useLang();
+  const currencies = [...new Set(invoices.map((i) => i.values.currency!))].sort(byCurrency);
   const sums = currencies.map((c) => ({ currency: c, value: sum(invoices.filter((i) => i.values.currency === c).map((i) => i.values.total)) ?? '' }));
   if (!sums.length) sums.push({ currency: 'USD', value: '0' });
   return (

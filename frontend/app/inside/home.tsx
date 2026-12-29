@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { Invoice } from '../api';
 import { Button, Line, StatusChip } from '../ui/base';
 import { plural, useLang, useSay } from '../ui/core';
@@ -6,8 +6,9 @@ import { Digit } from '../ui/digit';
 import { AppFrame, monthName, MonthPicker, RecordList } from '../ui/frames';
 import { PhotoInput } from '../ui/invoice';
 import Clients from './clients';
+import { Excel } from './download';
 import { isOff, MeButton, PasswordRemoved, Sums, Thumb, Unreachable } from './parts';
-import { lastMonths, thisMonth, useGo, useInside, useShop } from './shop';
+import { lastMonths, monthOf, thisMonth, useGo, useInside, useShop } from './shop';
 import { useUploads, type Upload } from './uploads';
 
 /** The first page after signing in. */
@@ -22,13 +23,13 @@ function ShopHome() {
   // back from an invoice: to the same place in the list
   useLayoutEffect(() => { scrollTo({ top: scroll.current, behavior: 'instant' }); return () => { scroll.current = window.scrollY; }; }, []);
   const add = (files: File[]) => { uploads.add(shop!.id, files); go('add/'); };
-  const loading = !open || !recorded;
+  const loading = !open || !recorded, some = !loading && (recorded.length > 0 || open.some((i) => monthOf(i) === month)), [excel, setExcel] = useState(false);
   const need = (open?.length ?? 0) + waiting.length;
   return (
     <AppFrame className="s-home" title={shop?.name ?? ''} offline={(offline || isOff(problem)) && !loading} bar={shop && <PhotoInput onPhotos={add} />} actions={<MeButton />}>
       <h1 className="ak-sr">{say('Invoices', 'الفواتير')}</h1>
       <section className="s-month ak-site-field" aria-label={say('The month', 'الشهر')}>
-        <MonthPicker month={month} months={lastMonths(month)} onChange={setMonth} />
+        <div className="s-top"><MonthPicker month={month} months={lastMonths(month)} onChange={setMonth} />{some && <Button kind="quiet" size="control" icon="excel" onClick={() => setExcel(true)}>Excel</Button>}</div>
         {recorded ? <Sums invoices={recorded} month={month} /> : <Line state="ready" height={92} weight={10} length={220} />}
         <div className="s-add"><Button kind="primary" icon="plus" onClick={() => go('add/')}>{say('Add invoices', 'إضافة فواتير')}</Button></div>
       </section>
@@ -50,6 +51,7 @@ function ShopHome() {
             {!recorded.length && <Nothing first={!need} month={month} />}
           </>}
       </div>
+      <Excel open={excel} onClose={() => setExcel(false)} />
     </AppFrame>
   );
 }

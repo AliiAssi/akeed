@@ -157,21 +157,24 @@ function Sums({ v, mark }: { v: Invoice; mark: Mark }) {
 }
 
 // ---------------------------------------------------------------- ExcelPanel
-export interface ExcelPanelProps { month: string; approved: number; open: number; totals: { value: string; currency: string }[]; state?: 'ready' | 'making' | 'done' | 'problem'; onDownload?: () => void; onCheck?: () => void; bare?: boolean }
-export function ExcelPanel({ month, approved, open, totals, state = 'ready', onDownload, onCheck, bare }: ExcelPanelProps) {
-  const say = useSay(), lang = useLang(), name = monthName(month, lang);
-  const button = <Button kind="primary" icon="excel" busy={state === 'making'} onClick={onDownload}>{state === 'making' ? say('Making the file', 'تحضير الملف') : say('Download Excel', 'تنزيل Excel')}</Button>;
-  if (bare) return button;
-  if (!approved) return <section className="ak-excel"><h2 className="heading">{name}</h2><p className="body">{say(`Nothing to download: no approved invoices in ${monthName(month, lang, false)}.`, `لا شيء للتنزيل: لا فواتير مسجّلة في ${monthName(month, lang, false)}.`)}</p></section>;
+export interface ExcelPanelProps { month: string; approved: number; /** of this month, not approved yet */ open: number; totals: { value: string; currency: string }[]; state?: 'ready' | 'making' | 'done' | 'problem'; onDownload?: () => void; /** missing: nothing can be checked now */ onCheck?: () => void }
+/** What is in the file, and what is not. */
+export function ExcelPanel({ month, approved, open, totals, state = 'ready', onDownload, onCheck }: ExcelPanelProps) {
+  const say = useSay(), lang = useLang(), name = monthName(month, lang, false);
+  if (!approved) return (
+    <div className="ak-excel">
+      <p className="body">{say(`Nothing to download: no approved invoices in ${name}.`, `لا شيء للتنزيل: لا فواتير مسجّلة في ${name}.`)}</p>
+      {onCheck && <Button kind="primary" onClick={onCheck}>{say('Start checking', 'بدء المراجعة')}</Button>}
+    </div>
+  );
   return (
-    <section className="ak-excel">
-      <h2 className="heading">{name}</h2>
+    <div className="ak-excel">
       <p className="body ak-soft">{plural(lang, approved, { en: ['# approved invoice', '# approved invoices'], ar: { one: 'فاتورة مسجّلة', two: 'فاتورتان مسجّلتان', few: '# فواتير مسجّلة', other: '# فاتورة مسجّلة' } })}</p>
       <p className="ak-excel-n">{totals.map((t) => <Money key={t.currency} value={t.value} currency={t.currency} size="l" />)}</p>
-      {open > 0 && <p className="body">{plural(lang, open, { en: ['# invoice is not approved yet. It is not in the file.', '# invoices are not approved yet. They are not in the file.'], ar: { one: 'فاتورة واحدة لم تُسجَّل بعد، ولن تكون في الملف.', two: 'فاتورتان لم تُسجَّلا بعد، ولن تكونا في الملف.', few: '# فواتير لم تُسجَّل بعد، ولن تكون في الملف.', other: '# فاتورة لم تُسجَّل بعد، ولن تكون في الملف.' } })} <button type="button" className="ak-link body" onClick={onCheck}>{say('Check them', 'مراجعتها')}</button></p>}
-      {button}
-      {state === 'done' && <p className="ak-excel-ok small" role="status"><Line state="sure" length={36} height={16} weight={4} />{say('The file is in your downloads.', 'الملف في التنزيلات.')}</p>}
-      {state === 'problem' && <p className="ak-danger-text small" role="alert">{say('The file could not be made. Try again.', 'لم نتمكّن من تحضير الملف. حاول مرة أخرى.')}</p>}
-    </section>
+      {open > 0 && <p className="body">{plural(lang, open, { en: ['# invoice is not approved yet. It is not in the file.', '# invoices are not approved yet. They are not in the file.'], ar: { one: 'فاتورة واحدة لم تُسجَّل بعد، ولن تكون في الملف.', two: 'فاتورتان لم تُسجَّلا بعد، ولن تكونا في الملف.', few: '# فواتير لم تُسجَّل بعد، ولن تكون في الملف.', other: '# فاتورة لم تُسجَّل بعد، ولن تكون في الملف.' } })} {onCheck && <button type="button" className="ak-link body" onClick={onCheck}>{plural(lang, open, { en: ['Check it', 'Check them'], ar: { two: 'مراجعتهما', other: 'مراجعتها' } })}</button>}</p>}
+      <Button kind="primary" icon="download" busy={state === 'making'} onClick={onDownload}>{state === 'making' ? say('Making the file', 'تحضير الملف') : say('Download Excel', 'تنزيل Excel')}</Button>
+      <p className="ak-excel-ok small" role="status">{state === 'done' && <><Line state="sure" length={36} height={16} weight={4} />{say('The file is in your downloads.', 'الملف في التنزيلات.')}</>}</p>
+      {state === 'problem' && <p className="ak-danger-text small" role="alert">{say('The file could not be made. Please try again.', 'لم نتمكّن من تحضير الملف. حاول من جديد من فضلك.')}</p>}
+    </div>
   );
 }

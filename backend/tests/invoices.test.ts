@@ -24,7 +24,7 @@ test('an easy invoice is read, approved and exported', async () => {
     month: '2027-01',
     rows: [
       {
-        date: '2027-01-14', supplier: 'مؤسسة النور للتجارة', invoice_number: '0417', currency: 'USD', subtotal: '34.5',
+        id: uploaded.id, date: '2027-01-14', supplier: 'مؤسسة النور للتجارة', invoice_number: '0417', currency: 'USD', subtotal: '34.5',
         tax: '3.8', shipping_and_rounding: '0', total: '38.3', total_lbp: null, checked_by: 'ali',
       },
     ],

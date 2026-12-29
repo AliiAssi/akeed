@@ -78,6 +78,13 @@ export async function listInvoices(shop: number, which: { status: InvoiceStatus[
     if (!items.length || all.length >= total) return all;
   }
 }
+export interface ExportRow {
+  id: number; date: string | null; supplier: string | null; invoice_number: string | null; currency: string | null; checked_by: string | null;
+  subtotal: string | null; tax: string | null; shipping_and_rounding: string | null; total: string | null; total_lbp: string | null;
+}
+/** The approved invoices of a month, for Excel. `totals`: one for each currency. */
+export interface MonthExport { shop: string; month: string; rows: ExportRow[]; totals: (Pick<ExportRow, 'subtotal' | 'tax' | 'shipping_and_rounding' | 'total' | 'total_lbp'> & { currency: string })[] }
+export const exportMonth = async (shop: number, month: string): Promise<MonthExport> => json(await mine(`/shops/${shop}/export?month=${month}`));
 export const getInvoice = (id: number) => one(mine(`/invoices/${id}`));
 export const editInvoice = (id: number, edit: Edit) => one(mine(`/invoices/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(edit) }));
 export const tellInvoice = (id: number, what: 'approve' | 'reopen' | 'read-again') => one(mine(`/invoices/${id}/${what}`, { method: 'POST' }));

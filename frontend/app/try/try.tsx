@@ -216,7 +216,7 @@ function Entry({ work, asked, onEdit, onOther }: { work: Work; asked: boolean; o
   const say = useSay(), lang = useLang(), [file, setFile] = useState<'making' | 'done' | 'problem'>(), { values } = work.state;
   const excel = async () => {
     setFile('making');
-    try { const { makeExcel, download } = await import('../excel'); download(await makeExcel([values], lang), `Akeed ${values.date ?? ''}.xlsx`); setFile('done'); } catch { setFile('problem'); }
+    try { const { makeExcel, rowOf, fileName, download } = await import('../excel'); download(await makeExcel([rowOf(values)], [], lang), fileName(`Akeed ${values.date ?? ''}`)); setFile('done'); } catch { setFile('problem'); }
   };
   return (
     <section className="q">

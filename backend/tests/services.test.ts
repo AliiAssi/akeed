@@ -63,7 +63,7 @@ test('what makes two invoices look the same', () => {
 
 const approved = (changes: Partial<ValuesDTO>) => {
   const values = { ...emptyValues(), date: '2027-01-14', subtotal: '34.5', tax: '3.8', shipping: '0', rounding: '0', ...changes };
-  return toRow({ values, approved_by: 'Rana' } as InvoiceDTO);
+  return toRow({ id: 7, values, approved_by: 'Rana' } as InvoiceDTO);
 };
 
 test('one row per invoice and a total per currency', () => {
@@ -73,7 +73,7 @@ test('one row per invoice and a total per currency', () => {
     approved({ currency: 'USD', total: '0.1', total_lbp: '0' }),
   ];
   expect(rows[0]).toEqual({
-    date: '2027-01-14', supplier: null, invoice_number: '0007', currency: 'USD', subtotal: '34.5', tax: '3.8',
+    id: 7, date: '2027-01-14', supplier: null, invoice_number: '0007', currency: 'USD', subtotal: '34.5', tax: '3.8',
     shipping_and_rounding: '1.95', total: '40.25', total_lbp: '3602375', checked_by: 'Rana',
   });
   expect(rows.map((row) => row.total_lbp)).toEqual(['3602375', '5216000', null]);

@@ -4,6 +4,8 @@ export const AMOUNTS = ['subtotal', 'tax', 'shipping_and_rounding', 'total', 'to
 export type Amounts<N = Money | null> = Record<(typeof AMOUNTS)[number], N>;
 
 export interface ExportRowDTO extends Amounts {
+  /** For a link from the row to its photo. */
+  id: number;
   date: string | null;
   supplier: string | null;
   invoice_number: string | null;
