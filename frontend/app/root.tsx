@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, useLocation, useRouteError } from 'react-router';
+import Missing, { Fallen } from './missing';
 import './ui/tokens.css';
 import './ui/akeed.css';
-import { Button } from './ui/base';
-import { LangProvider, useLang, useSay } from './ui/core';
-import { Digit } from './ui/digit';
-import { FIRST_SCRIPT, SiteFrame } from './ui/site';
+import { LangProvider, useSay } from './ui/core';
+import { FIRST_SCRIPT } from './ui/site';
 import titleFont from './ui/fonts/Kufam.woff2?url';
 
 export const links = () => [
@@ -43,16 +42,7 @@ export default function App() {
 export const HydrateFallback = () => null;
 
 export function ErrorBoundary() {
-  const say = useSay(), lang = useLang(), error = useRouteError();
-  const missing = isRouteErrorResponse(error) && error.status === 404;
-  return (
-    <SiteFrame>
-      <title>{missing ? say('Akeed: no page here', 'أكيد: لا توجد صفحة هنا') : say('Akeed: the page stopped working', 'أكيد: توقّفت الصفحة عن العمل')}</title>
-      <div className="ak-missing">
-        <Digit rock />
-        <h1 className="title">{missing ? say('We read this address twice. There is no page here.', 'قرأنا هذا العنوان مرّتين. لا توجد صفحة هنا.') : say('The page stopped working. Your saved invoices are safe.', 'توقّفت الصفحة عن العمل. فواتيرك المحفوظة بأمان.')}</h1>
-        <Button kind="primary" href={`/${lang}/`}>{say('Home page', 'الصفحة الرئيسية')}</Button>
-      </div>
-    </SiteFrame>
-  );
+  const say = useSay(), error = useRouteError();
+  if (isRouteErrorResponse(error) && error.status === 404) return <Missing />;
+  return <Fallen page={say('Akeed: the page stopped working', 'أكيد: توقّفت الصفحة عن العمل')} text={say('The page stopped working.\nYour saved invoices are safe.', 'توقّفت الصفحة عن العمل.\nفواتيرك المحفوظة بأمان.')} />;
 }

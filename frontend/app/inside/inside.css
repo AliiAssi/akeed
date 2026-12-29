@@ -54,9 +54,15 @@
 .s-invite-link { display: grid; justify-items: start; gap: var(--space-3); overflow-wrap: anywhere; }
 
 .s-email { margin-block-start: var(--space-3); overflow-wrap: anywhere; }
-.s-me { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-4); }
-.s-me p { max-inline-size: 100%; overflow-wrap: anywhere; }
-.s-me a { display: inline-flex; align-items: center; min-block-size: var(--control); text-underline-offset: 6px; }
+
+/* Settings */
+.s-anywhere { max-inline-size: 100%; overflow-wrap: anywhere; }
+.s-sets { display: grid; }
+.s-sets > section { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-3); padding-block: var(--space-5); border-block-end: 1px solid var(--line); }
+.s-sets > section:first-child { padding-block-start: 0; }
+.s-sets a.ak-choice-one { text-decoration: none; }
+.s-papers { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+.s-papers a { display: inline-flex; align-items: center; min-block-size: var(--control); text-underline-offset: 6px; }
 
 .s-toast { position: fixed; inset-inline: 12px; inset-block-end: calc(92px + env(safe-area-inset-bottom)); z-index: var(--layer-toast); }
 .s-toast .ak-notice { animation: ak-open var(--time-base) var(--ease-out); }
@@ -83,6 +89,8 @@
   .s-need .ak-strip li { inline-size: 176px; }
   .s-need .ak-thumb { block-size: 220px; }
   .s-add-page { max-inline-size: 960px; margin-inline: auto; padding-block: var(--space-5); }
+  .s-sets > section { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .s-sets p { grid-column: 1 / -1; }
   .s-yes { position: static; border: 0; padding-inline: 0; margin: 0; }
   .s-toast { inset-inline: auto 24px; inline-size: 420px; }
 }

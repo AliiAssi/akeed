@@ -7,7 +7,7 @@ yellow instead of saving it quietly, and gives the approved ones to the website 
 |---|---|
 | `backend/` | The API: accounts, shops, invoices, corrections, approval, guests. Has the database. |
 | `ai/` | Photo in, values and yellow marks out. No database and no address: only `backend/` can call it. |
-| `frontend/` | The website, in Arabic and English: home, Try it, sign up and sign in, and the shop's pages. Not online yet. |
+| `frontend/` | The website, in Arabic and English: the public pages, and the pages for shops and accountants. Not online yet. |
 | `ai/evaluation/` | The test invoices, and the script that measures the reading. |
 | `shared/` | What they all need: the invoice, exact money, the maths of the yellow marks, and what an answer changes. |
 
@@ -38,7 +38,12 @@ are the real ones and use up their free reads.
 npm run dev -w frontend
 ```
 
-The website is on http://localhost:5173. All pages except home need the API.
+The website is on http://localhost:5173. Trying Akeed, signing in and everything after it need the API.
+
+- `app/about/results.json`: the number of the accuracy page. Fill it in only from a final result, and only with the
+  model that reads for our users. When that model changes, test again and change it.
+- `app/about/privacy.tsx`: everything there must be true. When something changes, change the page and its date.
+- `app/contact.ts`: the address to write to. While it is empty, no page shows one.
 
 ```bash
 npm run check

@@ -38,7 +38,7 @@ export default function Accountants() {
   };
   const link = `${location.origin}/${lang}/sign-up/?role=accountant`;
   return (
-    <AppFrame className="s-home" title={shop?.name ?? ''} back={() => go()}>
+    <AppFrame className="s-home" title={shop?.name ?? ''} back={() => go('settings/')}>
       <section className="s-month ak-site-field">
         <h1 className="q-title">{say('Who sees your invoices', 'من يرى فواتيرك')}</h1>
         {people && <p className="lead">{people.length ? <You and={people.map((p) => p.name)} /> : say('Only you.', 'أنت فقط.')}</p>}
@@ -72,7 +72,7 @@ export default function Accountants() {
 }
 
 /** "You, Rima and Sami." Each name keeps its own direction. */
-function You({ and }: { and: string[] }) {
+export function You({ and }: { and: string[] }) {
   const say = useSay(), names = [say('You', 'أنت'), ...and];
   const parts = new Intl.ListFormat(say('en-GB', 'ar'), { type: 'conjunction' }).formatToParts(names);
   return <>{parts.map((p, i): ReactNode => (p.type === 'element' ? <bdi key={i}>{p.value}</bdi> : p.value))}.</>;

@@ -58,7 +58,7 @@ function DoesNot() {
   const questions: [string, ReactNode][] = [
     [say('Does it read handwriting?', 'هل يقرأ خطّ اليد؟'), say('We have not tested that yet. Try it with your own invoice and check the result.', 'لم نختبر ذلك بعد. جرّبه على فاتورتك وتأكّد من النتيجة.')],
     [say('What can I send?', 'ماذا يمكنني أن أرسل؟'), say('A photo or a PDF. One page for each invoice.', 'صورة أو ملف PDF. صفحة واحدة لكل فاتورة.')],
-    [say('Who sees my invoices?', 'من يرى فواتيري؟'), say('You, the accountants you choose, and the services that help us read and store them. The privacy page names them.', 'أنت، والمحاسبون الذين تختارهم، والخدمات التي تساعدنا على قراءتها وحفظها. تجد أسماءها في صفحة الخصوصية.')],
+    [say('Who sees my invoices?', 'من يرى فواتيري؟'), say('You, the accountants you choose, and the services that help us read and store them.', 'أنت، والمحاسبون الذين تختارهم، والخدمات التي تساعدنا على قراءتها وحفظها.')],
     [say('Can I delete a photo?', 'هل يمكنني حذف الصورة؟'), say('Yes, at any time.', 'نعم، في أي وقت.')],
   ];
   return (

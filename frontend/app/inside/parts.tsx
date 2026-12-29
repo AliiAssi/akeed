@@ -2,13 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { tellInvoice, type Invoice } from '../api';
 import { sum } from '../invoice/ask';
-import { leave, useSession } from '../session';
+import { useSession } from '../session';
 import { Button, Dialog, EmptyState, Icon, Line, Money, Notice } from '../ui/base';
 import { plural, useLang, useSay } from '../ui/core';
 import { AppFrame, monthName, RecordList } from '../ui/frames';
-import { keepLang, ThemeChoice } from '../ui/site';
-import { byCurrency, monthOf, useGo, useInside, usePicture, useShop } from './shop';
-import { useUploads } from './uploads';
+import { byCurrency, monthOf, useGo, usePicture, useShop } from './shop';
 
 // Small parts that several pages use after signing in.
 
@@ -40,28 +38,10 @@ export function JustApproved({ invoice, atWork }: { invoice: Invoice; /** the ne
   );
 }
 
-/** The button at the end of the header, and what it opens: language, colours, signing out. */
+/** The button at the end of the header. */
 export function MeButton() {
-  const say = useSay(), [open, setOpen] = useState(false);
-  return <><Me open={open} onClose={() => setOpen(false)} /><button type="button" className="ak-iconbtn" aria-label={say('Account and settings', 'الحساب والإعدادات')} onClick={() => setOpen(true)}><Icon name="person" /></button></>;
-}
-function Me({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const say = useSay(), lang = useLang(), other = say('ar', 'en'), go = useGo(), { user, uploads } = useInside(), { pathname, search } = useLocation();
-  const waiting = useUploads(uploads).list.filter((u) => u.state === 'waiting' || u.state === 'sending').length;
-  return (
-    <Dialog title={user.name} open={open} onClose={onClose} actions={<Button onClick={() => leave()}>{say('Sign out', 'تسجيل الخروج')}</Button>}>
-      <div className="s-me">
-        <p className="body"><bdi dir="ltr">{user.email}</bdi></p>
-        {user.role === 'shop' && <Button icon="people" onClick={() => go('accountants/')}>{say('Who sees your invoices', 'من يرى فواتيرك')}</Button>}
-        <a className="label" href={pathname.replace(/^\/../, `/${other}`) + search} lang={other} dir={say('rtl', 'ltr')} onClick={() => keepLang(other)}>{say('العربية', 'English')}</a>
-        <ThemeChoice />
-        {waiting > 0 && <p className="body">{plural(lang, waiting, {
-          en: ['# photo is not sent yet. It stays on this device until you sign in again.', '# photos are not sent yet. They stay on this device until you sign in again.'],
-          ar: { one: 'صورة واحدة لم تُرسل بعد. تبقى على هذا الجهاز حتى تدخل من جديد.', two: 'صورتان لم تُرسلا بعد. تبقيان على هذا الجهاز حتى تدخل من جديد.', few: '# صور لم تُرسل بعد. تبقى على هذا الجهاز حتى تدخل من جديد.', other: '# صورة لم تُرسل بعد. تبقى على هذا الجهاز حتى تدخل من جديد.' },
-        })}</p>}
-      </div>
-    </Dialog>
-  );
+  const say = useSay(), go = useGo();
+  return <button type="button" className="ak-iconbtn" aria-label={say('Account and settings', 'الحساب والإعدادات')} onClick={() => go('/settings/')}><Icon name="person" /></button>;
 }
 
 /** Said once, after a password account was opened with Google. */

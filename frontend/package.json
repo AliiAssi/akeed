@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "react-router dev --port 5173",
-    "build": "react-router build",
+    "build": "react-router build && cd build/client && mv ar/404/index.html ar/404.html && mv en/404/index.html en/404.html && rmdir ar/404 en/404 && cp ar/404.html 404.html",
     "preview": "wrangler pages dev build/client --port 5174",
     "test": "vitest run",
     "typecheck": "react-router typegen && tsc --noEmit"

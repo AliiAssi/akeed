@@ -17,7 +17,7 @@ export function TwoPeople() {
   const shop = role === 'shop';
   const points = shop
     ? [say('Works in your phone’s browser, nothing to install.', 'يعمل في متصفّح هاتفك، بلا تنزيل تطبيق.'),
-      <>{say('Only you and the accountant you choose see your invoices. ', 'لا يرى فواتيرك إلا أنت والمحاسب الذي تختاره. ')}<a href={`/${lang}/privacy/`}>{say('Privacy', 'الخصوصية')}</a></>,
+      <>{say('No other shop sees your invoices, and no accountant you did not choose. ', 'لا يرى فواتيرك أي محل آخر ولا أي محاسب لم تختره. ')}<a href={`/${lang}/privacy/`}>{say('Privacy', 'الخصوصية')}</a></>,
       say('A clear invoice needs one look and one tap.', 'الفاتورة الواضحة تحتاج إلى نظرة واحدة ونقرة واحدة.')]
     : [say('All your clients on one screen.', 'كل زبائنك على شاشة واحدة.'), say('The photo beside the numbers, with a magnifier. Try it on the photo.', 'الصورة إلى جانب الأرقام، مع عدسة مكبّرة. جرّبها على الصورة.'), say('The month as an Excel file.', 'الشهر كلّه في ملف Excel.')];
   return (

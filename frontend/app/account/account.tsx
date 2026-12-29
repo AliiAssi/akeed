@@ -88,7 +88,7 @@ function LastQuestion({ newcomer, known, onMood, onDone, onOld }: { newcomer: Ne
 // ---------------------------------------------------------------- the form
 interface AccountFormProps { parts: Part[]; isNew: boolean; button: string; onMood: (m: Mood) => void; send: (values: Values) => Promise<void> }
 function AccountForm({ parts, isNew, button, onMood, send }: AccountFormProps) {
-  const say = useSay(), words = useProblemWords(), form = useRef<HTMLFormElement>(null);
+  const say = useSay(), lang = useLang(), words = useProblemWords(), form = useRef<HTMLFormElement>(null);
   const [values, setValues] = useState<Values>({}), [wrong, setWrong] = useState<Part[]>([]), [problem, setProblem] = useState(''), [busy, setBusy] = useState(false), [tries, setTries] = useState(0);
   // what was typed before our scripts were there, or filled in by the browser, is in the form and not yet in our values
   const typed = () => Object.fromEntries([...new FormData(form.current!)].map(([k, v]) => [k, String(v)])) as Values;
@@ -124,6 +124,7 @@ function AccountForm({ parts, isNew, button, onMood, send }: AccountFormProps) {
       {parts.map((p) => <Field key={p} name={p} label={about[p].label} type={about[p].type} autoComplete={about[p].auto} hint={about[p].hint} error={wrong.includes(p) ? about[p].error : undefined} value={values[p] ?? ''} onChange={(v) => { setValues((all) => ({ ...all, [p]: v })); setWrong((w) => w.filter((x) => x !== p)); setProblem(''); }} />)}
       {problem && <Notice tone="problem" title={problem} />}
       <Button type="submit" kind="primary" busy={busy}>{button}</Button>
+      {isNew && <p className="small">{say('With an account you accept the', 'بإنشاء الحساب تقبل')} <a href={`/${lang}/terms/`}>{say('terms of use', 'شروط الاستخدام')}</a>. <a href={`/${lang}/privacy/`}>{say('What we do with your data', 'ماذا نفعل ببياناتك')}</a></p>}
     </form>
   );
 }

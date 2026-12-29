@@ -3,6 +3,7 @@ import { Navigate, Outlet, PrefetchPageLinks, useLocation, useNavigate } from 'r
 import type { User } from '../api';
 import { hasEnded, useSession } from '../session';
 import { useLang } from '../ui/core';
+import '../account/account.css'; // signing out must work without internet too, and it ends on "Sign in"
 import '../invoice/invoice.css';
 import './inside.css';
 import { JustApproved, Loading } from './parts';
@@ -38,6 +39,8 @@ function InsideShop() {
       {/* these pages must open without internet too: a photo can be taken anywhere */}
       <PrefetchPageLinks page={`/${lang}/app/add/`} />
       <PrefetchPageLinks page={`/${lang}/app/invoices/1`} />
+      <PrefetchPageLinks page={`/${lang}/app/settings/`} />
+      <PrefetchPageLinks page={`/${lang}/sign-in/`} />
       {approved && atList && <JustApproved key={approved.id} invoice={approved} />}
     </ShopContext>
   );
