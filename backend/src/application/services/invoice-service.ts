@@ -27,17 +27,23 @@ export class InvoiceService implements IInvoiceService {
     private readonly logger: Logger,
   ) {}
 
-  async upload(userId: number, shopId: number, data: Uint8Array): Promise<InvoiceDTO> {
+  async upload(userId: number, shopId: number, data: Uint8Array, key: string | null): Promise<InvoiceDTO> {
     await this.checkShop(userId, shopId);
+    const before = key && (await this.invoices.findUpload(shopId, key));
+    if (before) return this.get(userId, before);
     const photo = cleanPhoto(data);
+    const file = await this.files.save(photo.data);
     const id = await this.invoices.create({
       shop_id: shopId,
       uploaded_by: userId,
-      photo_key: await this.files.save(photo.data),
+      photo_key: file,
       photo_type: photo.type,
       reading_until: IN_A_DAY(),
+      upload_key: key,
     });
-    return this.send(userId, id);
+    if (id) return this.send(userId, id);
+    await this.deleteFile(file); // the same photo came twice at the same moment, the other one was first
+    return this.get(userId, (await this.invoices.findUpload(shopId, key as string)) as number);
   }
 
   async list(userId: number, shopId: number, search: InvoiceSearchDTO): Promise<InvoicePageDTO> {

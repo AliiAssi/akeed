@@ -7,7 +7,7 @@ import { TOTALS, known } from '@akeed/shared/rules';
 
 export type Values = InvoiceValues<Money>;
 /** The invoice, and the numbers of the first reading that the person kept: ["line 2/quantity"]. */
-export interface Work { state: InvoiceState; kept: string[] }
+export interface Work { state: InvoiceState; kept: string[]; /** The parts that this last answer said yes to, for the API. */ said?: string[] }
 export interface Question {
   /**
    * choose: the two readings saw something else
@@ -79,14 +79,20 @@ export function choose(work: Work, part: string, key: string, value: string): Wo
 
 /** "Yes, this is what the paper says." */
 export function confirm({ state, kept }: Work, part: string): Work {
-  const lines = part === 'line list' ? withTheList(state.flags) : [];
-  return { kept, state: applyEdit(state, state.values, [part, ...lines.map((f) => f.part)]) };
+  const said = [part, ...(part === 'line list' ? withTheList(state.flags) : []).map((f) => f.part)];
+  return { kept, said, state: applyEdit(state, state.values, said) };
 }
 
 /** The person typed values in a form. `sure`: parts that are now known to be empty on the paper. */
 export function save({ state, kept }: Work, values: Values, sure: string[] = []): Work {
   const moved = values.lines.length !== state.values.lines.length;
-  return { kept: moved ? kept.filter((k) => !k.startsWith('line ')) : kept, state: applyEdit(state, values, sure) };
+  return { kept: moved ? kept.filter((k) => !k.startsWith('line ')) : kept, said: sure, state: applyEdit(state, values, sure) };
+}
+
+/** What to tell the API after an answer. null: nothing changed there. */
+export function toSend(before: Values, { state: { values }, said = [] }: Work): (Partial<Values> & { confirm: string[] }) | null {
+  const changed = Object.entries(values).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key as keyof Values]));
+  return changed.length || said.length ? { ...Object.fromEntries(changed), confirm: said } : null;
 }
 
 // ---------------------------------------------------------------- sums, to show them live

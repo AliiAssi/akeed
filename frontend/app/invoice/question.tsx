@@ -1,23 +1,54 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
 import type { Line as Row } from '@akeed/shared/invoice';
 import { TOTALS } from '@akeed/shared/rules';
 import { Button, Line, Money } from '../ui/base';
 import { arabicDigits, formatNumber, isNumber, longDate, plural, shortDate, useLang, useSay, useStill } from '../ui/core';
-import { choose, confirm, fitting, lineFits, lineMakes, lineOf, linesMake, lostThousands, nextQuestion, save, totalsFit, totalsMake, withValue, type Question as Q, type Values, type Work } from './ask';
+import { choose, confirm, fitting, lineFits, lineMakes, lineOf, linesMake, lostThousands, nextQuestion, questionsLeft, save, totalsFit, totalsMake, withValue, type Question as Q, type Values, type Work } from './ask';
+import { PhotoView } from '../ui/invoice';
 import { currencyName, PartForm } from './form';
 
+/** The photo, and the work beside it. No photo any more: it says so. */
+export function Beside({ photo, entry, side, children }: { photo: { url: string; width: number; height: number } | 'loading' | 'deleted' | 'problem'; entry?: boolean; side?: Ref<HTMLDivElement>; children: ReactNode }) {
+  const say = useSay(), { url, ...size } = typeof photo === 'string' ? { url: undefined, width: 1, height: 1 } : photo;
+  return (
+    <div className="w">
+      <div className="w-photo ak-stage"><PhotoView src={url} state={typeof photo === 'string' ? photo : 'shown'} alt={say('The invoice', 'الفاتورة')} width={size.width} height={size.height} kind="stage" /></div>
+      <div ref={side} className={`w-side ${entry ? 'is-entry ak-site-field' : ''}`}><div className="w-side-in">{children}</div></div>
+    </div>
+  );
+}
+
+export function QuestionsLeft({ work }: { work: Work }) {
+  return <p className="label ak-doubt-text">{plural(useLang(), questionsLeft(work), { en: ['One question', '# questions left'], ar: { one: 'سؤال واحد', two: 'بقي سؤالان', few: 'بقيت # أسئلة', other: 'بقي # سؤالاً' } })}</p>;
+}
+
+export interface QuestionProps {
+  work: Work;
+  onWork: (next: Work) => void;
+  /** Saves the answer, and gives the invoice as it is then. If it fails, the question stays. */
+  send?: (next: Work) => Promise<Work>;
+  /** The question can wait. */
+  onLater?: () => void;
+}
 /** One question at a time. Give it a new `key` for each, so that nothing of the last one stays. */
-export function Question({ work, onWork }: { work: Work; onWork: (next: Work) => void }) {
+export function Question({ work, onWork, send, onLater }: QuestionProps) {
   const say = useSay(), still = useStill(), q = nextQuestion(work)!, { part, kind } = q, { values } = work.state;
-  const [typing, type] = useState(kind === 'type'), [near, setNear] = useState<string>(), [pick, setPick] = useState<string>(), [solved, setSolved] = useState(false);
+  const [typing, type] = useState(kind === 'type'), [near, setNear] = useState<string>(), [pick, setPick] = useState<string>(), [solved, setSolved] = useState(false), busy = useRef(false);
   // The wave is pulled straight, and then the next question comes. It stays a wave if the numbers still do not fit
-  const go = (next: Work) => {
-    if (solved) return;
-    const open = next.state.flags.some((f) => f.part === part);
-    if (open) return onWork(next);
-    setSolved(true);
-    setTimeout(() => onWork(next), still ? 250 : 850);
+  const go = async (next: Work) => {
+    if (busy.current) return;
+    busy.current = true;
+    const answered = !next.state.flags.some((f) => f.part === part);
+    setSolved(answered);
+    const saved = send ? send(next).catch(() => null) : next;
+    if (answered) await new Promise((r) => setTimeout(r, still ? 250 : 850));
+    const now = await saved;
+    if (now) return onWork(now);
+    busy.current = false;
+    setSolved(false);
+    setPick(undefined);
   };
+  const later = onLater && <Button kind="quiet" onClick={onLater}>{say('Later', 'لاحقاً')}</Button>;
   const seen = pick ?? near, shown = q.key && seen ? withValue(values, part, q.key, seen) : values;
   const lira = part === 'total_lbp' && kind === 'fits' ? lostThousands(values) : null;
   const title = <h1 className="q-title" tabIndex={-1}>{typing && kind !== 'type' ? say('What does the paper say?', 'ما المكتوب على الورقة؟') : <Title q={q} values={values} />}</h1>;
@@ -25,7 +56,7 @@ export function Question({ work, onWork }: { work: Work; onWork: (next: Work) =>
     <section className="q">
       <Line state={solved ? 'sure' : 'doubt'} height={44} weight={7} />
       {title}
-      {typing ? <PartForm parts={part === 'line list' ? ['line list', 'totals'] : [part]} values={values} onSave={(v, sure) => go(save(work, v, sure))} onBack={kind === 'type' ? undefined : () => type(false)} />
+      {typing ? <><PartForm parts={part === 'line list' ? ['line list', 'totals'] : [part]} values={values} onSave={(v, sure) => go(save(work, v, sure))} onBack={kind === 'type' ? undefined : () => type(false)} />{later && <div className="ak-row">{later}</div>}</>
         : <>
           <Shown q={q} values={shown} asks={seen ? undefined : q.key} fits={fitting(q, values)} seen={q.values?.length} />
           {kind === 'choose' ? <Readings q={q} values={values} pick={pick} onNear={setNear} onPick={(v) => { setPick(v); go(choose(work, part, q.key!, v)); }} /> : null}
@@ -33,6 +64,7 @@ export function Question({ work, onWork }: { work: Work; onWork: (next: Work) =>
             {lira && <Button kind="primary" onClick={() => go(choose(work, part, part, lira))}><Money value={lira} currency="LBP" /></Button>}
             {kind !== 'choose' && <Button kind={lira ? 'secondary' : 'primary'} onClick={() => go(confirm(work, part))}>{kind === 'right' ? say('Yes, that is right', 'نعم، هذا صحيح') : say('The paper says so', 'هذا هو المكتوب')}</Button>}
             <Button kind={kind === 'choose' || lira ? 'quiet' : 'secondary'} onClick={() => type(true)}>{kind === 'choose' ? say('Something else', 'شيء آخر') : part === 'line list' ? say('Change or add lines', 'تعديل الأسطر أو إضافتها') : say('Change it', 'تعديل')}</Button>
+            {later}
           </div>
         </>}
     </section>
@@ -86,7 +118,7 @@ function Shown({ q: { part, kind }, values, asks, fits, seen }: { q: Q; values: 
     return (
       <>
         {kind === 'fits' && <p className="body">{makes === null || values.subtotal === null ? say('We could not add up the lines.', 'لم نتمكّن من جمع الأسطر.') : <>{say('The lines add up to ', 'مجموع الأسطر ')}<N v={makes} places={places} />{say(', but the paper says ', '، لكن المكتوب ')}<N v={values.subtotal} places={places} />{say(' before VAT.', ' قبل الضريبة.')}</>}</p>}
-        <ul className="ak-lines">{values.lines.map((l, i) => <li key={i} className="q-line"><bdi className="body">{l.description ?? '–'}</bdi><Money value={l.line_total} bare /></li>)}</ul>
+        <ul className="ak-lines">{values.lines.map((l, i) => <li key={i} className="q-line"><bdi className="body">{l.description ?? '–'}</bdi><Money value={l.line_total} currency={values.currency ?? undefined} bare /></li>)}</ul>
       </>
     );
   }
@@ -110,7 +142,7 @@ function LineSum({ row, asks, places }: { row: Row<string>; asks?: string; place
 }
 function Totals({ values, asks }: { values: Values; asks?: string }) {
   const say = useSay(), name = { subtotal: say('Subtotal', 'المجموع قبل الضريبة'), tax: say('VAT', 'الضريبة'), shipping: say('Shipping', 'النقل'), rounding: say('Rounding', 'التدوير'), total: say('Total', 'المجموع العام') };
-  return <dl className="q-totals">{TOTALS.filter((key) => asks === key || key === 'total' || values[key] !== '0').map((key) => <div key={key} className="body"><dt>{name[key]}</dt><dd>{asks === key || values[key] === null ? <Unknown /> : <Money value={values[key]} bare size={key === 'total' ? 'l' : 'normal'} />}</dd></div>)}</dl>;
+  return <dl className="q-totals">{TOTALS.filter((key) => asks === key || key === 'total' || values[key] !== '0').map((key) => <div key={key} className="body"><dt>{name[key]}</dt><dd>{asks === key || values[key] === null ? <Unknown /> : <Money value={values[key]} currency={values.currency ?? undefined} bare size={key === 'total' ? 'l' : 'normal'} />}</dd></div>)}</dl>;
 }
 
 /** Says why, before the person decides. */

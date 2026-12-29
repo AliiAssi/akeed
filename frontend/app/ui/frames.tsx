@@ -3,17 +3,17 @@ import { useSay, useLang, plural } from './core';
 import { Button, Icon, Line, Logo, Money, StatusChip, type Status } from './base';
 
 // ---------------------------------------------------------------- AppFrame
-export interface AppFrameProps { kind?: 'shop' | 'desk'; title: string; back?: () => void; actions?: React.ReactNode; bar?: React.ReactNode; offline?: boolean; children?: React.ReactNode }
-export function AppFrame({ kind = 'shop', title, back, actions, bar, offline, children }: AppFrameProps) {
+export interface AppFrameProps { kind?: 'shop' | 'desk'; className?: string; title: string; back?: () => void; actions?: React.ReactNode; bar?: React.ReactNode; offline?: boolean; children?: React.ReactNode }
+export function AppFrame({ kind = 'shop', className = '', title, back, actions, bar, offline, children }: AppFrameProps) {
   const say = useSay();
   return (
-    <div className={`ak-app ak-app--${kind}`}>
+    <div className={`ak-app ak-app--${kind} ${className}`}>
       <header className="ak-app-head">
         {back ? <button type="button" className="ak-iconbtn" aria-label={say('Back', 'رجوع')} onClick={back}><Icon name="back" /></button> : kind === 'desk' ? <Logo kind="mark" height={40} /> : null}
-        <span className="label ak-app-title">{title}</span>
+        <span className="label ak-app-title"><bdi>{title}</bdi></span>
         {actions}
       </header>
-      {offline && <div className="ak-app-off small"><Line state="broken" length={36} height={14} weight={3} />{say('No internet. You see the last saved list.', 'لا يوجد إنترنت. ترى آخر قائمة محفوظة.')}</div>}
+      {offline && <div className="ak-app-off small"><Line state="broken" length={36} height={14} weight={3} />{say('No internet. What you see may be old.', 'لا يوجد إنترنت. قد يكون ما تراه قديماً.')}</div>}
       <main className="ak-app-main">{children}</main>
       {bar && <div className="ak-app-bar">{bar}</div>}
     </div>

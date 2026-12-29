@@ -2,16 +2,16 @@ import { useEffect, useLayoutEffect, useRef, useState, type DragEvent } from 're
 import { flushSync } from 'react-dom';
 import { ApiError, guestStatus, readAsGuest, type GuestReading, type GuestStatus } from '../api';
 import { PHOTO, SAMPLES } from '../home/samples';
-import { nextQuestion, questionsLeft, save, type Work } from '../invoice/ask';
+import { nextQuestion, save, type Work } from '../invoice/ask';
 import { PartForm } from '../invoice/form';
 import '../invoice/invoice.css';
-import { Question } from '../invoice/question';
+import { Beside, Question, QuestionsLeft } from '../invoice/question';
 import { publicMeta } from '../meta';
 import { PhotoError, preparePhoto, type PhotoProblem } from '../photos';
 import { Button, Line, Notice } from '../ui/base';
 import { plural, useLang, useSay } from '../ui/core';
 import { Digit } from '../ui/digit';
-import { InvoiceSheet, PhotoView, ReadingProgress, sheetOf } from '../ui/invoice';
+import { InvoiceSheet, ReadingProgress, sheetOf } from '../ui/invoice';
 import { SiteFrame } from '../ui/site';
 import './try.css';
 
@@ -80,26 +80,21 @@ export default function TryIt() {
   const question = step.at === 'check' && nextQuestion(step.work), entry = step.at === 'check' && !question && !step.editing;
   return (
     <SiteFrame path="try/">
-      <div className="t-work">
-        <div className="t-photo ak-stage"><PhotoView src={step.paper.url} alt={say('The invoice', 'الفاتورة')} width={step.paper.width} height={step.paper.height} kind="stage" /></div>
-        <div ref={side} className={`t-side is-${entry ? 'entry ak-site-field' : step.at}`}>
-          <div className="t-side-in">
-            {step.at === 'look' && <Look paper={step.paper} guest={guest} problem={problem} onRead={() => read(step.paper)} onOther={restart} />}
-            {step.at === 'reading' && <Reading since={step.since} done={step.done} onCancel={() => { reading.current?.abort(); go({ at: 'look', paper: step.paper, since: 0 }); }} />}
-            {step.at === 'check' && (() => {
-              const next = (work: Work) => go({ ...step, work, asked: step.asked + 1, editing: false });
-              return (
-                <>
-                  {step.saved && !step.asked && <Notice title={say('This is a reading we kept from before', 'هذه قراءة محفوظة من قبل')}>{say('Today’s live readings are used up, or the reader did not answer.', 'انتهت القراءات المباشرة لهذا اليوم، أو لم يُجب القارئ.')}</Notice>}
-                  {step.editing ? <section className="q"><h1 className="q-title" tabIndex={-1}>{say('Change the entry', 'تعديل القيد')}</h1><PartForm parts={['supplier', 'invoice_number', 'date', 'currency', 'line list', 'totals', 'total_lbp']} values={step.work.state.values} onSave={(v, sure) => next(save(step.work, v, sure))} onBack={() => go({ ...step, editing: false })} /></section>
-                    : question ? <><Left open={questionsLeft(step.work)} /><Question key={step.asked} work={step.work} onWork={next} /></>
-                      : <Entry work={step.work} asked={step.asked > 0} onEdit={() => go({ ...step, editing: true })} onOther={restart} />}
-                </>
-              );
-            })()}
-          </div>
-        </div>
-      </div>
+      <Beside photo={step.paper} entry={entry} side={side}>
+        {step.at === 'look' && <Look paper={step.paper} guest={guest} problem={problem} onRead={() => read(step.paper)} onOther={restart} />}
+        {step.at === 'reading' && <Reading since={step.since} done={step.done} onCancel={() => { reading.current?.abort(); go({ at: 'look', paper: step.paper, since: 0 }); }} />}
+        {step.at === 'check' && (() => {
+          const next = (work: Work) => go({ ...step, work, asked: step.asked + 1, editing: false });
+          return (
+            <>
+              {step.saved && !step.asked && <Notice title={say('This is a reading we kept from before', 'هذه قراءة محفوظة من قبل')}>{say('Today’s live readings are used up, or the reader did not answer.', 'انتهت القراءات المباشرة لهذا اليوم، أو لم يُجب القارئ.')}</Notice>}
+              {step.editing ? <section className="q"><h1 className="q-title" tabIndex={-1}>{say('Change the entry', 'تعديل القيد')}</h1><PartForm parts={['supplier', 'invoice_number', 'date', 'currency', 'line list', 'totals', 'total_lbp']} values={step.work.state.values} onSave={(v, sure) => next(save(step.work, v, sure))} onBack={() => go({ ...step, editing: false })} /></section>
+                : question ? <><QuestionsLeft work={step.work} /><Question key={step.asked} work={step.work} onWork={next} /></>
+                  : <Entry work={step.work} asked={step.asked > 0} onEdit={() => go({ ...step, editing: true })} onOther={restart} />}
+            </>
+          );
+        })()}
+      </Beside>
     </SiteFrame>
   );
 }
@@ -203,7 +198,7 @@ function Look({ paper, guest, problem, onRead, onOther }: { paper: Paper; guest?
 function Reading({ since, done, onCancel }: { since: number; done?: boolean; onCancel: () => void }) {
   const say = useSay();
   return (
-    <section className="q t-reading">
+    <section className="q w-reading">
       <div className="t-digit"><Digit rock chosen={done ? say('6', '7') : undefined} /></div>
       <ReadingProgress since={since} done={done}>{(seconds) => (
         <div>
@@ -217,11 +212,6 @@ function Reading({ since, done, onCancel }: { since: number; done?: boolean; onC
 }
 
 // ---------------------------------------------------------------- 4. questions, and the entry
-function Left({ open }: { open: number }) {
-  const lang = useLang();
-  return <p className="label ak-doubt-text">{plural(lang, open, { en: ['One question', '# questions left'], ar: { one: 'سؤال واحد', two: 'بقي سؤالان', few: 'بقيت # أسئلة', other: 'بقي # سؤالاً' } })}</p>;
-}
-
 function Entry({ work, asked, onEdit, onOther }: { work: Work; asked: boolean; onEdit: () => void; onOther: () => void }) {
   const say = useSay(), lang = useLang(), [file, setFile] = useState<'making' | 'done' | 'problem'>(), { values } = work.state;
   const excel = async () => {
@@ -229,7 +219,7 @@ function Entry({ work, asked, onEdit, onOther }: { work: Work; asked: boolean; o
     try { const { makeExcel, download } = await import('../excel'); download(await makeExcel([values], lang), `Akeed ${values.date ?? ''}.xlsx`); setFile('done'); } catch { setFile('problem'); }
   };
   return (
-    <section className="q t-entry">
+    <section className="q">
       <Line state="sure" height={44} weight={9} />
       <div>
         <h1 className="q-title" tabIndex={-1}>{asked ? say('Done. This is the entry.', 'تمّت. هذا هو القيد.') : say('Nothing to ask: the sums fit', 'لا أسئلة: الحساب متطابق')}</h1>

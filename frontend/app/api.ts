@@ -1,5 +1,6 @@
-import type { Flag } from '@akeed/shared/checks';
+import type { Flag, InvoiceState } from '@akeed/shared/checks';
 import type { Values } from './invoice/ask';
+import { leave, session } from './session';
 
 const API = `${import.meta.env.DEV ? 'http://localhost:8787' : 'https://akeed-api.ticket-checker-backend.workers.dev'}/api/v1`;
 
@@ -8,16 +9,18 @@ export class ApiError extends Error {
   constructor(readonly code: string, readonly details?: unknown) { super(code); }
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function ask(path: string, init: RequestInit = {}): Promise<Response> {
   let answer: Response;
   try { answer = await fetch(API + path, init); } catch (e) {
     const name = (e as Error).name;
     throw new ApiError(name === 'AbortError' ? 'cancelled' : name === 'TimeoutError' ? 'too_long' : 'no_connection');
   }
-  const body = await answer.json().catch(() => null);
-  if (answer.ok && body) return body as T;
-  throw new ApiError(body?.error?.code ?? 'internal_error', body?.error?.details);
+  if (answer.ok) return answer;
+  throw problemIn(await answer.json().catch(() => null));
 }
+const problemIn = (body: { error?: { code?: string; details?: unknown } } | null) => new ApiError(body?.error?.code ?? 'internal_error', body?.error?.details);
+const json = (answer: Response) => answer.json().catch(() => { throw new ApiError('internal_error'); });
+const call = async <T>(path: string, init?: RequestInit): Promise<T> => json(await ask(path, init));
 
 // ---------------------------------------------------------------- accounts
 
@@ -36,8 +39,61 @@ export const signUp = (account: NewAccount) => post<SignedIn>('/auth/register', 
 export const signInWithGoogle = (id_token: string, role?: Role, shop_name?: string) => post<SignedIn>('/auth/google', { id_token, role, shop_name });
 /** null: Google sign-in is off. */
 export const googleClientId = () => call<{ google_client_id: string | null }>('/auth/config', { signal: wait() }).then((c) => c.google_client_id);
-/** The shops this person may see, with the counts of a month such as 2027-01. */
-export const listShops = (token: string, month: string) => call<Shop[]>(`/shops?month=${month}`, { headers: { Authorization: `Bearer ${token}` }, signal: wait() });
+
+// ---------------------------------------------------------------- invoices
+
+export type InvoiceStatus = 'reading' | 'failed' | 'needs_check' | 'ready' | 'approved';
+export interface Invoice extends InvoiceState {
+  id: number; shop_id: number; status: InvoiceStatus; failure: string | null; possible_duplicate_of: number[];
+  has_photo: boolean; approved_by: string | null; approved_at: string | null; created_at: string;
+}
+type Flat = Omit<Invoice, 'values'> & Values;
+/** `confirm`: "yes, this is what the paper says". */
+export type Edit = Partial<Values> & { confirm?: string[]; not_duplicate_of?: number[] };
+
+const key = () => `Bearer ${session()?.token}`;
+/** As the person who is signed in. When the sign-in has ended, the page goes back to "Sign in". */
+async function mine(path: string, init: RequestInit = {}): Promise<Response> {
+  try { return await ask(path, { signal: wait(), ...init, headers: { ...init.headers, Authorization: key() } }); } catch (e) { throw stillIn(e as ApiError); }
+}
+const stillIn = (e: ApiError) => { if (e.code === 'unauthorized') leave(true); return e; };
+const toInvoice = ({ supplier, invoice_number, date, currency, lines, subtotal, tax, shipping, rounding, total, total_lbp, ...rest }: Flat): Invoice =>
+  ({ ...rest, values: { supplier, invoice_number, date, currency, lines, subtotal, tax, shipping, rounding, total, total_lbp } });
+const one = async (answer: Promise<Response>) => toInvoice((await json(await answer)) as Flat);
+
+/** The shops this person may see. */
+export const listShops = async (month: string): Promise<Shop[]> => json(await mine(`/shops?month=${month}`));
+/** All of them: a page of the API has 200 at most. */
+export async function listInvoices(shop: number, which: { status: InvoiceStatus[]; month?: string }): Promise<Invoice[]> {
+  const search = new URLSearchParams({ page_size: '200', status: which.status.join(), ...(which.month && { month: which.month }) }), all: Invoice[] = [];
+  for (let page = 1; ; page++) {
+    const { items, total } = (await json(await mine(`/shops/${shop}/invoices?${search}&page=${page}`))) as { items: Flat[]; total: number };
+    all.push(...items.map(toInvoice));
+    if (!items.length || all.length >= total) return all;
+  }
+}
+export const getInvoice = (id: number) => one(mine(`/invoices/${id}`));
+export const editInvoice = (id: number, edit: Edit) => one(mine(`/invoices/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(edit) }));
+export const tellInvoice = (id: number, what: 'approve' | 'reopen' | 'read-again') => one(mine(`/invoices/${id}/${what}`, { method: 'POST' }));
+export const deleteInvoice = async (id: number) => { await mine(`/invoices/${id}`, { method: 'DELETE' }); };
+export const getPhoto = async (id: number) => (await mine(`/invoices/${id}/photo`, { signal: AbortSignal.timeout(60_000) })).blob();
+export const deletePhoto = (id: number) => one(mine(`/invoices/${id}/photo`, { method: 'DELETE' }));
+
+/** With XMLHttpRequest, because fetch cannot say how much is sent. The same `id` twice is the same invoice. */
+export const sendPhoto = (shop: number, id: string, file: Blob, onPart: (percent: number) => void) => new Promise<Invoice>((done, fail) => {
+  const request = new XMLHttpRequest(), form = new FormData();
+  form.append('file', file, 'invoice.jpg');
+  request.open('POST', `${API}/shops/${shop}/invoices`);
+  request.setRequestHeader('Authorization', key());
+  request.setRequestHeader('Idempotency-Key', id);
+  request.responseType = 'json';
+  request.timeout = 180_000;
+  request.upload.onprogress = (e) => { if (e.lengthComputable) onPart(Math.round((e.loaded / e.total) * 100)); };
+  request.onload = () => (request.status === 201 && request.response ? done(toInvoice(request.response)) : fail(stillIn(problemIn(request.response))));
+  request.onerror = () => fail(new ApiError('no_connection'));
+  request.ontimeout = () => fail(new ApiError('too_long'));
+  request.send(form);
+});
 
 // ---------------------------------------------------------------- guests
 

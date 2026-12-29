@@ -16,16 +16,24 @@ export function kindOf(bytes: Uint8Array): 'photo' | 'pdf' | 'heic' | 'other' {
   return 'other';
 }
 
-export async function preparePhoto(file: Blob): Promise<Photo> {
+/** The photo, or each page of a PDF. */
+export async function* preparePhotos(file: Blob): AsyncGenerator<Photo> {
   const kind = kindOf(new Uint8Array(await file.slice(0, 1024).arrayBuffer()));
   if (kind === 'other') throw new PhotoError('other_file');
   if (kind === 'pdf') {
-    const { firstPage } = await import('./pdf');
-    const { page, pages } = await firstPage(file, TRIES[0][0]).catch(() => { throw new PhotoError('pdf'); });
-    return { ...(await shrink(page)), pages };
+    try {
+      const { pagesOf } = await import('./pdf');
+      for await (const { page, pages } of pagesOf(file, TRIES[0][0])) yield { ...(await shrink(page)), pages };
+      return;
+    } catch { throw new PhotoError('pdf'); }
   }
   const picture = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => { throw new PhotoError(kind === 'heic' ? 'heic' : 'broken'); });
-  try { return await shrink(picture); } finally { picture.close(); }
+  try { yield await shrink(picture); } finally { picture.close(); }
+}
+/** The first page is enough for a guest. */
+export async function preparePhoto(file: Blob): Promise<Photo> {
+  for await (const photo of preparePhotos(file)) return photo;
+  throw new PhotoError('pdf');
 }
 
 async function shrink(picture: ImageBitmap | HTMLCanvasElement): Promise<Photo> {

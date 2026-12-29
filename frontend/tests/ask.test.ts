@@ -1,6 +1,6 @@
-import type { Flag } from '@akeed/shared/checks';
+import { applyEdit, type Flag } from '@akeed/shared/checks';
 import { expect, test } from 'vitest';
-import { choose, confirm, fitting, lostThousands, nextQuestion, questionsLeft, save, type Values, type Work } from '../app/invoice/ask';
+import { choose, confirm, fitting, lostThousands, nextQuestion, questionsLeft, save, toSend, type Values, type Work } from '../app/invoice/ask';
 
 const VALUES: Values = {
   supplier: 'Cedar Lane', invoice_number: '0417', date: '2026-12-03', currency: 'USD', total_lbp: '0',
@@ -62,4 +62,30 @@ test('a lira total that lost its thousands can be put right with one tap', () =>
   expect(lostThousands({ ...VALUES, total: '166.5', total_lbp: '14901.75' })).toBe('14901750');
   expect(lostThousands({ ...VALUES, total: '166.5', total_lbp: '14.5' })).toBeNull(); // still too little
   expect(lostThousands({ ...VALUES, total_lbp: '7208.1234' })).toBeNull(); // no whole number of lira
+});
+
+test('the API comes to the same invoice from what we send after each answer', () => {
+  /** What the API does with it. */
+  const api = ({ values, flags, confirmed }: Work['state'], sent: ReturnType<typeof toSend>) => {
+    if (!sent) return { values, flags, confirmed };
+    const { confirm: said, ...changes } = sent;
+    return applyEdit({ values, flags, confirmed }, { ...values, ...changes }, said);
+  };
+  const doubts = [
+    flag('supplier', 'reads_differ', { supplier: 'Cedar Line' }), flag('invoice_number', 'unreadable'), flag('line 1', 'reads_differ', { quantity: 9, unit_price: 4.2 }),
+    flag('line 2', 'reads_differ'), flag('line list', 'reads_differ'), flag('totals', 'reads_differ', { tax: 6.38, total: 63.88 }),
+  ];
+  const check = (before: Work, after: Work) => { expect(api(before.state, toSend(before.state.values, after))).toEqual(after.state); return after; };
+  for (const pick of [0, 1]) {
+    let now = work(doubts, { invoice_number: null });
+    for (let step = 0; step < 30; step++) {
+      const q = nextQuestion(now);
+      if (!q) break;
+      const typed = q.kind === 'type' ? save(now, now.state.values, [q.part]) : null; // "there is no number"
+      now = check(now, typed ?? (q.kind === 'choose' ? choose(now, q.part, q.key!, q.values![pick]!) : confirm(now, q.part)));
+    }
+    expect(nextQuestion(now)).toBeNull();
+    // and one line less in the form
+    check(now, save(now, { ...now.state.values, lines: now.state.values.lines.slice(1) }));
+  }
 });

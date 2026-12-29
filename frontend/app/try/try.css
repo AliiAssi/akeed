@@ -1,4 +1,4 @@
-/* Try it. First the papers on the pink table, then the photo at the start and the work beside it. */
+/* Try it. First the papers on the pink table, then the photo with the work beside it: see invoice.css. */
 .t-pick { padding: var(--space-3) var(--edge) var(--space-7); overflow: clip; --text-soft: var(--on-field); --line-control: var(--on-field); }
 /* a link to one sample: this page is not the first thing to see */
 .has-step .t-pick { visibility: hidden; }
@@ -39,29 +39,7 @@ li:nth-child(3) .t-sheet img { transform: rotate(-1.3deg); }
 }
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) { .t-camera { display: none; } }
 
-.t-work { display: grid; }
-.t-photo { position: sticky; inset-block-start: 0; z-index: var(--layer-stick); }
-.t-photo .ak-photo { border-radius: 0; block-size: 40svh; min-block-size: 220px; }
-.t-photo .ak-photo-page { --fit: 100cqi; view-transition-name: paper; }
-.t-side { padding: var(--space-5) max(4vw, 16px) var(--space-7); }
-.t-side-in { display: grid; gap: var(--space-4); max-inline-size: 640px; }
-.t-side > * > .ak-doubt-text { margin-block-end: calc(-1 * var(--space-2)); }
 .t-digit { inline-size: min(40%, 20svh); margin-block: -5% -26px; justify-self: center; color: var(--accent-text); }
-.t-reading .ak-reading { gap: var(--space-4); }
-.t-reading .ak-line { position: relative; }
-.t-reading .ak-reading, .t-reading .ak-reading-t > div { min-inline-size: 0; }
-@container (max-width: 480px) { .t-reading .ak-reading-t { flex-direction: column; gap: var(--space-2); } }
-/* The entry stands on pink: this is the moment it is sure */
-.t-side.is-entry { --text: var(--on-field); --text-soft: var(--on-field); --line: color-mix(in srgb, var(--on-field) 32%, transparent); --line-control: var(--on-field); }
-.t-entry .ak-sheet .number-xl { font-size: min(92px, 17cqi, 140cqi / var(--n)); line-height: 1.2; }
 .t-next { display: grid; gap: var(--space-3); border-block-start: 3px solid var(--on-field); padding-block-start: var(--space-4); }
-@media (max-height: 560px) and (max-width: 899px) { .t-photo { position: static; } }
-@media (min-width: 900px) {
-  .t-digit { inline-size: min(56%, 30svh); margin-block-start: -8%; }
-  .t-work { grid-template-columns: 5fr 7fr; }
-  .t-photo { position: static; }
-  .t-photo .ak-photo { position: sticky; inset-block-start: 0; block-size: calc(100svh - 76px); } /* 76px: the header above it */
-  .t-photo .ak-photo-page { --fit: min(100cqi, 100cqb * var(--ratio)); }
-  .t-side { padding: clamp(24px, 9svh, 96px) var(--edge) var(--space-8) clamp(32px, 6vw, 96px); padding-inline: clamp(32px, 6vw, 96px) max(4vw, 16px); }
-}
+@media (min-width: 900px) { .t-digit { inline-size: min(56%, 30svh); margin-block-start: -8%; } }
 ::view-transition-group(paper) { animation-duration: 520ms; animation-timing-function: var(--ease-out); }

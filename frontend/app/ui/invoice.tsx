@@ -6,8 +6,8 @@ import { Button, Icon, Line, Money, StatusChip } from './base';
 import { monthName } from './frames';
 
 // ---------------------------------------------------------------- PhotoInput
-export interface PhotoInputProps { kind?: 'bar' | 'buttons' | 'drop'; multiple?: boolean; onPhotos: (files: File[]) => void; children?: React.ReactNode }
-export function PhotoInput({ kind = 'bar', multiple = true, onPhotos, children }: PhotoInputProps) {
+export interface PhotoInputProps { kind?: 'bar' | 'buttons' | 'drop'; /** one was photographed already */ next?: boolean; multiple?: boolean; onPhotos: (files: File[]) => void; children?: React.ReactNode }
+export function PhotoInput({ kind = 'bar', next, multiple = true, onPhotos, children }: PhotoInputProps) {
   const say = useSay(), cam = useRef<HTMLInputElement>(null), pick = useRef<HTMLInputElement>(null), [over, setOver] = useState(false);
   const take = (l: FileList | null) => { if (l?.length) onPhotos([...l]); };
   const inputs = <>
@@ -22,25 +22,26 @@ export function PhotoInput({ kind = 'bar', multiple = true, onPhotos, children }
         <Button size="control" icon="file" onClick={() => pick.current?.click()}>{say('Choose files', 'اختيار ملفات')}</Button>{children}
       </div>
     );
-  const take1 = <Button kind="primary" icon="camera" wide={kind === 'bar'} onClick={() => cam.current?.click()}>{say('Photograph', 'تصوير')}</Button>;
+  const take1 = <Button kind="primary" icon="camera" wide={kind === 'bar'} onClick={() => cam.current?.click()}>{next ? say('Photograph the next one', 'تصوير الفاتورة التالية') : say('Photograph', 'تصوير')}</Button>;
   return <div className={`ak-photoin ak-photoin--${kind}`}>{inputs}{kind === 'bar' ? <><button type="button" className="ak-iconbtn" aria-label={say('Gallery', 'المعرض')} onClick={() => pick.current?.click()}><Icon name="photos" /></button>{take1}</> : <>{take1}<Button icon="photos" onClick={() => pick.current?.click()}>{say('Gallery', 'المعرض')}</Button></>}</div>;
 }
 
 // ---------------------------------------------------------------- UploadList
 export interface UploadItem { id: string; photo?: string; state: 'waiting' | 'preparing' | 'sending' | 'reading' | 'done' | 'problem'; percent?: number; problem?: string }
-export interface UploadListProps { items: UploadItem[]; onRetry?: (id: string) => void; onRemove?: (id: string) => void }
-export function UploadList({ items, onRetry, onRemove }: UploadListProps) {
+export interface UploadListProps { items: UploadItem[]; onRetry?: (id: string) => void; onRemove?: (id: string) => void; /** for what is done */ onOpen?: (id: string) => void }
+export function UploadList({ items, onRetry, onRemove, onOpen }: UploadListProps) {
   const say = useSay();
   const text = (i: UploadItem) => ({ waiting: say('Waiting', 'بالانتظار'), preparing: say('Preparing', 'تحضير'), sending: say(`Sending ${i.percent ?? 0}%`, `إرسال ${i.percent ?? 0}%`), reading: say('Reading', 'قيد القراءة'), done: say('Done', 'تم'), problem: i.problem ?? say('Not sent', 'لم تُرسل') })[i.state];
   return (
     <ul className="ak-uploads">
       {items.map((i, n) => (
         <li key={i.id} className={`ak-upload is-${i.state}`}>
-          <span className="ak-thumb ak-stage">{i.photo && <img src={i.photo} alt={say(`Photo ${n + 1}`, `الصورة ${n + 1}`)} />}{(i.state === 'waiting' || i.state === 'sending' || i.state === 'problem') && onRemove && <button type="button" className="ak-upload-x" aria-label={say(`Remove photo ${n + 1}`, `إزالة الصورة ${n + 1}`)} onClick={() => onRemove(i.id)}><Icon name="close" size={20} /></button>}</span>
+          <span className="ak-thumb ak-stage">{i.photo && <img src={i.photo} alt={say(`Photo ${n + 1}`, `الصورة ${n + 1}`)} />}{(i.state === 'waiting' || i.state === 'problem') && onRemove && <button type="button" className="ak-upload-x" aria-label={say(`Remove photo ${n + 1}`, `إزالة الصورة ${n + 1}`)} onClick={() => onRemove(i.id)}><Icon name="close" size={20} /></button>}</span>
           {i.state === 'sending' ? <span className="ak-send" role="progressbar" aria-valuenow={i.percent ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={text(i)}><i style={{ inlineSize: `${i.percent ?? 0}%` }} /></span>
             : <Line state={i.state === 'done' ? 'sure' : i.state === 'reading' ? 'reading' : i.state === 'problem' ? 'broken' : 'ready'} height={14} weight={4} />}
           <span className="small">{text(i)}</span>
-          {i.state === 'problem' && onRetry && <button type="button" className="ak-link small" onClick={() => onRetry(i.id)}>{say('Try again', 'إعادة المحاولة')}</button>}
+          {i.state === 'problem' && i.photo && onRetry && <button type="button" className="ak-link small" onClick={() => onRetry(i.id)}>{say('Try again', 'إعادة المحاولة')}</button>}
+          {i.state === 'done' && onOpen && <button type="button" className="ak-link small" onClick={() => onOpen(i.id)}>{say('Open', 'فتح')}</button>}
         </li>
       ))}
     </ul>
@@ -116,7 +117,7 @@ export function InvoiceSheet({ invoice: v, mode = 'full', other, children }: Inv
     const rows: [string, React.ReactNode, React.ReactNode, boolean][] = [
       [T.supplier, <bdi>{v.supplier}</bdi>, <bdi>{other.supplier}</bdi>, v.supplier === other.supplier], [T.number, <bdi dir="ltr">{v.number}</bdi>, <bdi dir="ltr">{other.number}</bdi>, v.number === other.number],
       [T.date, <bdi dir="ltr">{v.date}</bdi>, <bdi dir="ltr">{other.date}</bdi>, v.date === other.date], [T.total, <Money value={v.total} currency={v.currency} />, <Money value={other.total} currency={other.currency} />, same(v.total, other.total)]];
-    return <table className="ak-table ak-compare"><thead className="small ak-soft"><tr><th /><th>{say('This one', 'هذه')}</th><th>{say('The other', 'الأخرى')}</th></tr></thead><tbody className="body">{rows.map(([l, a, b, eq], i) => <tr key={i}><td className="small ak-soft">{l}</td>{eq ? <td colSpan={2} className="ak-same">{a}<Line state="sure" height={14} weight={3} /></td> : <><td>{a}</td><td>{b}</td></>}</tr>)}</tbody></table>;
+    return <table className="ak-table ak-compare"><thead className="small ak-soft"><tr><td /><th>{say('This one', 'هذه')}</th><th>{say('The other', 'الأخرى')}</th></tr></thead><tbody className="body">{rows.map(([l, a, b, eq], i) => <tr key={i}><td className="small ak-soft">{l}</td>{eq ? <td colSpan={2} className="ak-same">{a}<Line state="sure" height={14} weight={3} /></td> : <><td>{a}</td><td>{b}</td></>}</tr>)}</tbody></table>;
   }
   const few = plural(lang, v.lines.length, { en: ['1 line', '# lines'], ar: { zero: 'لا أسطر', one: 'سطر واحد', two: 'سطران', few: '# أسطر', other: '# سطراً' } });
   return (

@@ -64,7 +64,7 @@ export interface InvoicePageDTO {
 export interface InvoiceSearchDTO {
   /** 2027-01 */
   month?: string | undefined;
-  status?: InvoiceStatus | undefined;
+  status?: InvoiceStatus[] | undefined;
   page: number;
   page_size: number;
 }

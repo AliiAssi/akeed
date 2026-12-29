@@ -26,14 +26,23 @@ type Row = Omit<InvoiceDTO, 'values' | 'possible_duplicate_of' | JsonColumn> &
 export class InvoiceRepository implements IInvoiceRepository {
   constructor(private readonly db: D1Database) {}
 
-  async create(invoice: NewInvoice): Promise<number> {
+  async create(invoice: NewInvoice): Promise<number | null> {
     const row = { ...invoice, status: 'reading', content: JSON.stringify(emptyValues()) };
     const names = Object.keys(row);
-    const id = await this.db
-      .prepare(`INSERT INTO invoices (${names.join()}) VALUES (${names.map(() => '?').join()}) RETURNING id`)
+    return this.db
+      .prepare(
+        `INSERT INTO invoices (${names.join()}) VALUES (${names.map(() => '?').join()})
+         ON CONFLICT (shop_id, upload_key) WHERE upload_key IS NOT NULL DO NOTHING RETURNING id`,
+      )
       .bind(...Object.values(row))
       .first<number>('id');
-    return id as number;
+  }
+
+  findUpload(shopId: number, key: string): Promise<number | null> {
+    return this.db
+      .prepare('SELECT id FROM invoices WHERE shop_id = ? AND upload_key = ?')
+      .bind(shopId, key)
+      .first<number>('id');
   }
 
   async find(invoiceId: number, userId: number): Promise<InvoiceDTO | null> {
@@ -46,9 +55,12 @@ export class InvoiceRepository implements IInvoiceRepository {
   }
 
   async search(shopId: number, { month, status, page, page_size }: InvoiceSearchDTO): Promise<InvoicePageDTO> {
-    const wanted = Object.entries({ shop_id: shopId, month, status }).filter(([, value]) => value !== undefined);
-    const where = `WHERE ${wanted.map(([name]) => `i.${name} = ?`).join(' AND ')}`;
-    const values = wanted.map(([, value]) => value);
+    const where = [
+      'WHERE i.shop_id = ?',
+      month && 'AND i.month = ?',
+      status && 'AND i.status IN (SELECT value FROM json_each(?))',
+    ].filter(Boolean).join(' ');
+    const values = [shopId, month, status && JSON.stringify(status)].filter((value) => value !== undefined);
     const [, count, found] = await this.db.batch<Row & { total: number }>([
       this.failInterrupted('shop_id', shopId),
       this.db.prepare(`SELECT count(*) AS total FROM invoices i ${where}`).bind(...values),

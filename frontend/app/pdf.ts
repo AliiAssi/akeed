@@ -16,14 +16,17 @@ class Files {
   }
 }
 
-/** The first page as a picture with this long side. Loaded only when somebody chooses a PDF. */
-export async function firstPage(file: Blob, side: number) {
+/** Its pages as pictures with this long side, one after the other. Loaded only when somebody chooses a PDF. */
+export async function* pagesOf(file: Blob, side: number) {
   const loading = getDocument({ data: new Uint8Array(await file.arrayBuffer()), BinaryDataFactory: Files, useWorkerFetch: false });
   try {
-    const pdf = await loading.promise, page = await pdf.getPage(1), size = page.getViewport({ scale: 1 });
-    const viewport = page.getViewport({ scale: side / Math.max(size.width, size.height) });
-    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(viewport.width), height: Math.round(viewport.height) });
-    await page.render({ canvas, viewport, background: '#fff' }).promise;
-    return { page: canvas, pages: pdf.numPages };
+    const pdf = await loading.promise;
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const page = await pdf.getPage(n), size = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: side / Math.max(size.width, size.height) });
+      const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(viewport.width), height: Math.round(viewport.height) });
+      await page.render({ canvas, viewport, background: '#fff' }).promise;
+      yield { page: canvas, pages: pdf.numPages };
+    }
   } finally { await loading.destroy(); }
 }

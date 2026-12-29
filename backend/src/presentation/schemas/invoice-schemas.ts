@@ -50,7 +50,8 @@ export const editInvoiceRequest = z
 
 export const listInvoicesQuery = z.object({
   month: month.optional(),
-  status: z.enum(INVOICE_STATUSES).optional(),
+  /** One, or several: needs_check,failed */
+  status: z.string().transform((text) => text.split(',')).pipe(z.array(z.enum(INVOICE_STATUSES))).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   page_size: z.coerce.number().int().min(1).max(200).default(50),
 });

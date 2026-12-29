@@ -7,7 +7,7 @@ yellow instead of saving it quietly, and gives the approved ones to the website 
 |---|---|
 | `backend/` | The API: accounts, shops, invoices, corrections, approval, guests. Has the database. |
 | `ai/` | Photo in, values and yellow marks out. No database and no address: only `backend/` can call it. |
-| `frontend/` | The website, in Arabic and English: home, Try it, sign up and sign in. Not online yet. |
+| `frontend/` | The website, in Arabic and English: home, Try it, sign up and sign in, and the shop's pages. Not online yet. |
 | `ai/evaluation/` | The test invoices, and the script that measures the reading. |
 | `shared/` | What they all need: the invoice, exact money, the maths of the yellow marks, and what an answer changes. |
 
@@ -38,7 +38,7 @@ are the real ones and use up their free reads.
 npm run dev -w frontend
 ```
 
-The website is on http://localhost:5173. Its Try it page needs the API.
+The website is on http://localhost:5173. All pages except home need the API.
 
 ```bash
 npm run check
@@ -75,6 +75,8 @@ fails it becomes `failed`: read it again, or type the values.
 
 - **Photos** are JPEG or PNG, up to 700 KB. What a phone hides in them, such as the place, is taken
   out. The website shrinks photos, turns them upright, and makes pictures of PDFs.
+- A photo sent again with the same `Idempotency-Key` header is the same invoice, so nothing is saved
+  twice when the internet cuts.
 - The model reads each photo twice, with two different prompts. A part is yellow if the two reads
   differ, the numbers do not add up, or a value could not be read. A lira total beside dollars is
   also yellow if it is too small, because a model can take ١٤٬٩٠١٬٧٥٠ for 14901.75.

@@ -206,6 +206,7 @@ html:not(.js) .ak-js, .js .ak-nojs { display: none !important; }
 .ak-person { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
 .ak-days { display: grid; gap: var(--space-4); }
 .ak-day { inline-size: 100%; min-block-size: 56px; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); border: 0; background: none; padding: var(--space-2) 0; text-align: start; }
+.ak-day .ak-money { flex: none; }
 .ak-day:hover .body { text-decoration: underline; text-underline-offset: 6px; }
 .ak-strip { display: flex; gap: var(--space-3); overflow-x: auto; padding: 4px; margin: -4px; scroll-snap-type: x proximity; }
 .ak-strip li { flex: none; inline-size: 148px; scroll-snap-align: start; }
@@ -240,6 +241,7 @@ html:not(.js) .ak-js, .js .ak-nojs { display: none !important; }
 .ak-uploads { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: var(--space-4) var(--space-3); }
 .ak-upload { display: grid; gap: var(--space-1); align-content: start; }
 .ak-upload .ak-thumb { block-size: 150px; margin-block-end: var(--space-1); }
+.ak-upload .ak-link { justify-self: start; }
 .ak-upload.is-problem { color: var(--danger-text); }
 .ak-upload-x { position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: 44px; block-size: 44px; border: 0; border-end-start-radius: 14px; background: var(--stage); color: var(--on-stage); display: grid; place-items: center; }
 .ak-send { display: block; block-size: 5px; margin-block: 4.5px; border-radius: 3px; background: var(--line); }

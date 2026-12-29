@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { refusedParts, wrongParts } from '../app/account/check';
-import Inside from '../app/account/inside';
+import Inside from '../app/inside/inside';
 import SignIn from '../app/account/sign-in';
 import SignUp from '../app/account/sign-up';
 import type { SignedIn } from '../app/api';

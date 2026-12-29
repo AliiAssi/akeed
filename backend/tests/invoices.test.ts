@@ -245,6 +245,27 @@ test('deleting an invoice deletes its photo', async () => {
   expect([await app.photosInR2(), await app.rows('SELECT id FROM invoices')]).toEqual([0, []]);
 });
 
+test('a photo that is sent again with the same key is the same invoice', async () => {
+  const ali = await app.signUp('ali');
+  const rima = await app.signUp('rima');
+  const send = (person: Person, key: string) =>
+    person.send('POST', `/shops/${person.shop}/invoices`, { file: PNG, headers: { 'Idempotency-Key': key } });
+  const id = async (answer: Response) => ((await answer.json()) as Json).id as number;
+
+  const first = await id(await send(ali, 'one'));
+  expect(await id(await send(ali, 'one'))).toBe(first);
+  await app.drain();
+  const again = await send(ali, 'one');
+  expect([again.status, ((await again.json()) as Json).status, app.ai.seen.length]).toEqual([201, 'ready', 1]);
+  expect(await id(await send(ali, 'two'))).not.toBe(first);
+  expect(await id(await send(rima, 'one'))).not.toBe(first); // another shop
+
+  const atOnce = await Promise.all(times(5).map(async () => id(await send(ali, 'three'))));
+  expect(new Set(atOnce).size).toBe(1);
+  expect((await app.rows('SELECT id FROM invoices')).length).toBe(4);
+  expect(await app.photosInR2()).toBe(4); // no photo is left behind
+});
+
 test('files that are not photos', async () => {
   const ali = await app.signUp('ali');
   const refused = async (file: Uint8Array) => (await ali.upload({ file, status: 422 })).error;
@@ -274,9 +295,10 @@ test('the list by month and status', async () => {
   expect(await ids('?month=2027-03')).toEqual([]);
   expect(await ids(`?month=${new Date().toISOString().slice(0, 7)}`)).toEqual([third.id]); // the day it arrived
   expect(await ids('?status=needs_check')).toEqual([second.id, third.id]);
+  expect(await ids('?status=ready,needs_check')).toEqual([first.id, second.id, third.id]);
   const page = await ali.call('GET', `${at}?page=2&page_size=1`);
   expect(page).toMatchObject({ items: [{ id: second.id }], total: 3, page: 2, page_size: 1 });
-  for (const wrong of ['page=0', 'page_size=201', 'status=new', 'month=x']) await ali.call('GET', `${at}?${wrong}`, 422);
+  for (const wrong of ['page=0', 'page_size=201', 'status=new', 'status=ready,new', 'month=x']) await ali.call('GET', `${at}?${wrong}`, 422);
 });
 
 test('only approved invoices are exported', async () => {

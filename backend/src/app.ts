@@ -36,7 +36,7 @@ export function createApp(prepare?: Prepare): Hono<AppEnv> {
     const allowed = c.var.container.resolve('config').CORS_ORIGINS.split(',').map((origin) => origin.trim());
     return cors({
       origin: (origin) => (allowed.includes(origin) ? origin : null),
-      allowHeaders: ['Authorization', 'Content-Type', 'X-Guest-Token'],
+      allowHeaders: ['Authorization', 'Content-Type', 'X-Guest-Token', 'Idempotency-Key'],
       allowMethods: ['GET', 'POST', 'PATCH', 'DELETE'],
       maxAge: 600,
     })(c, next);

@@ -135,8 +135,8 @@ export class Person {
     this.headers = { Authorization: `Bearer ${token.access_token}` };
   }
 
-  send(method: string, path: string, options: { json?: unknown; file?: Uint8Array } = {}): Promise<Response> {
-    return this.app.request(method, `/api/v1${path}`, { ...options, headers: this.headers });
+  send(method: string, path: string, options: { json?: unknown; file?: Uint8Array; headers?: Record<string, string> } = {}): Promise<Response> {
+    return this.app.request(method, `/api/v1${path}`, { ...options, headers: { ...options.headers, ...this.headers } });
   }
 
   async call(method: string, path: string, status = 200, options: { json?: unknown; file?: Uint8Array } = {}): Promise<any> {

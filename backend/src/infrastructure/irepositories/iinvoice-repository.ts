@@ -6,13 +6,16 @@ export interface NewInvoice {
   photo_key: string;
   photo_type: string;
   reading_until: string;
+  upload_key: string | null;
 }
 
 /** An invoice as we saw it: a change is only written if nobody changed it since. */
 export type Seen = Pick<InvoiceDTO, 'id' | 'version'>;
 
 export interface IInvoiceRepository {
-  create(invoice: NewInvoice): Promise<number>;
+  /** null: this shop already has an invoice with this upload key. */
+  create(invoice: NewInvoice): Promise<number | null>;
+  findUpload(shopId: number, key: string): Promise<number | null>;
   /** null if there is none, or if it belongs to a shop that this user may not see. */
   find(invoiceId: number, userId: number): Promise<InvoiceDTO | null>;
   search(shopId: number, search: InvoiceSearchDTO): Promise<InvoicePageDTO>;

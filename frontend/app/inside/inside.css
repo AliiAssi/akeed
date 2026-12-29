@@ -1,0 +1,79 @@
+/* The pages of a shop. The month stands on pink, the invoices on the white sheet beside it (on a phone: over it). */
+.ak-app { min-block-size: 100svh; }
+.s-home, .s-adding, .s-one { --edge: max(4vw, 16px); }
+.ak-root .ak-app .ak-app-head { padding-inline: max(4vw, 16px); }
+.ak-app-head > .ak-iconbtn:first-child { margin-inline-start: -14px; }
+.ak-app-head > .ak-iconbtn:last-child { margin-inline-end: -12px; }
+
+/* Home */
+.s-home { background: var(--field); }
+.s-home > .ak-app-head { color: var(--on-field); --focus: var(--on-field); }
+.s-home > .ak-app-main { display: grid; grid-template-rows: auto 1fr; padding: 0; }
+.s-month { display: grid; justify-items: start; gap: var(--space-2); padding: 0 var(--edge) var(--space-6); --line-control: var(--on-field); container-type: inline-size; }
+.s-sums { inline-size: 100%; display: grid; gap: var(--space-1); }
+.s-sums .number-xl { font-size: min(84px, 19cqi, 150cqi / var(--n)); line-height: 1.25; }
+.s-sums .number-l { font-size: min(36px, 150cqi / var(--n)); }
+.s-sums .ak-line { inline-size: min(100%, 320px); margin-block: var(--space-2) var(--space-1); }
+.s-add { display: none; }
+.s-sheet { display: grid; align-content: start; gap: var(--space-6); padding: var(--space-5) var(--edge) var(--space-6); background: var(--surface); border-start-start-radius: var(--radius-panel); border-start-end-radius: var(--radius-panel); }
+.s-need { display: grid; gap: var(--space-3); }
+.s-need .ak-strip { margin-inline: calc(-1 * var(--edge)); padding: 4px var(--edge) var(--space-2); scroll-padding-inline: var(--edge); scrollbar-width: thin; }
+.s-need .ak-strip button { align-content: start; }
+.s-nothing.is-first { display: grid; justify-items: start; gap: var(--space-4); }
+.s-nothing .ak-digit { inline-size: min(52%, 200px); color: var(--accent-text); }
+
+/* white paper on a white page */
+.s-home .ak-thumb, .s-adding .ak-thumb { outline: 1px solid var(--line); outline-offset: -1px; }
+
+/* Add */
+.s-add-page { display: grid; align-content: start; gap: var(--space-5); }
+.s-add-head { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 var(--space-3); }
+.s-add-head .body { grid-column: 1 / -1; }
+.s-adding > .ak-app-main { padding-inline: var(--edge); }
+.s-drop { display: none; }
+.s-adding .ak-uploads { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+/* the last photo is large: is it sharp, is it whole? */
+@media (max-width: 899px) { .s-adding .ak-uploads > li:first-child { grid-column: 1 / -1; } .s-adding .ak-uploads > li:first-child .ak-thumb { block-size: 38svh; } .s-adding .ak-uploads > li:first-child img { object-fit: contain; object-position: 50%; } }
+
+/* One invoice */
+.s-one > .ak-app-main { display: grid; padding: 0; }
+.s-one .w { --head: 64px; }
+.s-one .ak-row > .ak-btn--quiet:first-child { margin-inline-start: calc(-1 * var(--space-2)); }
+.s-only-touch { display: none; }
+/* the answer to "Is everything right?" is always under the thumb */
+.s-yes { position: sticky; inset-block-end: 0; z-index: var(--layer-bar); margin-inline: calc(-1 * var(--space-1)); padding: var(--space-3) var(--space-1) max(var(--space-3), env(safe-area-inset-bottom)); background: var(--surface); border-block-start: 1px solid var(--line); }
+@media (max-width: 899px) { .s-yes { flex-wrap: nowrap; } .s-yes .ak-btn { padding-inline: var(--space-4); } .s-yes .ak-btn--primary { flex: 1; } }
+.s-other { display: grid; gap: var(--space-2); }
+.s-other .ak-photo { max-inline-size: 420px; }
+.s-me { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-4); }
+.s-me p { max-inline-size: 100%; overflow-wrap: anywhere; }
+.s-me a { display: inline-flex; align-items: center; min-block-size: var(--control); text-underline-offset: 6px; }
+
+.s-toast { position: fixed; inset-inline: 12px; inset-block-end: calc(92px + env(safe-area-inset-bottom)); z-index: var(--layer-toast); }
+.s-toast .ak-notice { animation: ak-open var(--time-base) var(--ease-out); }
+
+/* An approved total flies into the number of its month */
+.is-recording :is(.s-first .ak-money, .ak-sheet-h .number-xl) { view-transition-name: total; }
+::view-transition-group(total) { animation-duration: 560ms; animation-timing-function: var(--ease-out); }
+
+@media (pointer: coarse) { .s-only-touch { display: block; } }
+/* a laptop has no camera for paper: files, or dropped on the page */
+@media (hover: hover) and (pointer: fine) {
+  .ak-app-bar { display: none; }
+  .s-add, .s-drop { display: block; }
+  .s-toast { inset-block-end: 24px; }
+}
+@media (min-width: 900px) {
+  .s-home > .ak-app-main { grid-template: 1fr / 4fr 8fr; }
+  .s-month { align-content: start; position: sticky; inset-block-start: 0; align-self: start; padding-block: var(--space-5) var(--space-6); }
+  .s-sums .ak-line { margin-block: var(--space-3) var(--space-2); }
+  .s-add { margin-block-start: var(--space-5); }
+  .s-sheet { gap: var(--space-7); padding: var(--space-6) max(4vw, 16px) var(--space-8) clamp(24px, 4vw, 64px); border-start-end-radius: 0; }
+  .s-sheet > * { max-inline-size: 860px; }
+  .s-need .ak-strip { margin-inline: -4px; padding-inline: 4px; }
+  .s-need .ak-strip li { inline-size: 176px; }
+  .s-need .ak-thumb { block-size: 220px; }
+  .s-add-page { max-inline-size: 960px; margin-inline: auto; padding-block: var(--space-5); }
+  .s-yes { position: static; border: 0; padding-inline: 0; margin: 0; }
+  .s-toast { inset-inline: auto 24px; inline-size: 420px; }
+}

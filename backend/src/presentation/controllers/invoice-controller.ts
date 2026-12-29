@@ -10,7 +10,8 @@ const OF_SHOP = '/shops/:shop{[0-9]+}/invoices';
 
 export const invoiceController = new Hono<AppEnv>()
   .post(OF_SHOP, async (c) => {
-    const uploaded = await invoices(c).upload(c.var.user.id, readId(c, 'shop'), await readUpload(c));
+    const key = c.req.header('Idempotency-Key')?.slice(0, 100) || null;
+    const uploaded = await invoices(c).upload(c.var.user.id, readId(c, 'shop'), await readUpload(c), key);
     return c.json(invoiceResponse(uploaded), 201);
   })
   .get(OF_SHOP, async (c) => {

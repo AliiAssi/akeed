@@ -20,7 +20,10 @@ function put(next: Session | null) {
   listeners.forEach((on) => on());
 }
 export const enter = ({ access_token, expires_in, user }: SignedIn) => put({ token: access_token, user, until: Date.now() + expires_in * 1000 });
-export const leave = () => put(null);
+let ended = false;
+/** `itEnded`: not by the person. "Sign in" then says why it asks again. */
+export const leave = (itEnded = false) => { ended = itEnded; put(null); };
+export const hasEnded = () => ended;
 
 const subscribe = (on: () => void) => {
   listeners.add(on);

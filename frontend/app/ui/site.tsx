@@ -8,7 +8,7 @@ const THEME = 'akeed-theme', LANG = 'akeed-lang';
 const keep = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* private window: the choice lasts for this page */ } };
 
 /** Runs before the first paint, so that the page never flashes in the wrong colours. */
-export const FIRST_SCRIPT = `(function(d){d.classList.add('js');if(/[?&](sample=[1-3]|role=[sa])/.test(location.search))d.classList.add('has-step');try{var t=localStorage.getItem('${THEME}');if(t==='light'||t==='dark')d.dataset.theme=t}catch(e){}})(document.documentElement)`;
+export const FIRST_SCRIPT = `(function(d){d.classList.add('js');if(/^\\/en(\\/|$)/.test(location.pathname)){d.lang='en';d.dir='ltr'}if(/[?&](sample=[1-3]|role=[sa])/.test(location.search))d.classList.add('has-step');try{var t=localStorage.getItem('${THEME}');if(t==='light'||t==='dark')d.dataset.theme=t}catch(e){}})(document.documentElement)`;
 /** On the start page only: to the saved language, or to Arabic. */
 export const LANG_SCRIPT = `(function(){var l;try{l=localStorage.getItem('${LANG}')}catch(e){}location.replace(l==='en'?'/en/':'/ar/')})()`;
 
@@ -28,7 +28,8 @@ const watchDark = (on: () => void) => { const q = matchMedia(DARK), stop = theme
 /** For what our colours do not reach, such as Google's button. */
 export const useDark = () => useSyncExternalStore(watchDark, () => (theme.get() === 'system' ? matchMedia(DARK).matches : theme.get() === 'dark'), () => false);
 
-function ThemeChoice() {
+export const keepLang = (lang: string) => keep(LANG, lang);
+export function ThemeChoice() {
   const say = useSay(), now = useSyncExternalStore(theme.subscribe, theme.get, () => 'system');
   return <Choice kind="switch" label={say('Colours', 'الألوان')} value={now} onChange={(t) => theme.set(t as Theme)} options={[{ value: 'system', label: say('System', 'حسب الجهاز') }, { value: 'light', label: say('Light', 'فاتح') }, { value: 'dark', label: say('Dark', 'داكن') }]} />;
 }
@@ -52,7 +53,7 @@ export function SiteFrame({ path = '', className = '', field, children }: SiteFr
       <nav className="label" aria-label={say('Main', 'التنقّل الرئيسي')}>
         {link('try/', 'Try it', 'جرّبه', 'ak-hide-phone')}
         {link('accuracy/', 'Accuracy', 'الدقّة', 'ak-hide-phone')}
-        <a href={`/${other}/${path}`} lang={other} dir={say('rtl', 'ltr')} onClick={() => keep(LANG, other)}>{say('العربية', 'English')}</a>
+        <a href={`/${other}/${path}`} lang={other} dir={say('rtl', 'ltr')} onClick={() => keepLang(other)}>{say('العربية', 'English')}</a>
         {signedIn ? link('app/', 'Open Akeed', 'افتح أكيد') : link('sign-in/', 'Sign in', 'الدخول')}
       </nav>
     </header>

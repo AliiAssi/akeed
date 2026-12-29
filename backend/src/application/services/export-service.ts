@@ -17,7 +17,7 @@ export class ExportService implements IExportService {
   async exportMonth(userId: number, shopId: number, month: string): Promise<ExportDTO> {
     const shop = await this.shops.getForUser(shopId, userId);
     if (!shop) throw new NotFoundError('Shop not found');
-    const { items } = await this.invoices.search(shopId, { month, status: 'approved', ...EVERYTHING });
+    const { items } = await this.invoices.search(shopId, { month, status: ['approved'], ...EVERYTHING });
     const rows = items.map(toRow);
     return { shop: shop.name, month, rows, totals: totalsByCurrency(rows) };
   }

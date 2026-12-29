@@ -16,9 +16,9 @@ const shown = (values: Values): Values => {
   return { ...values, shipping: hide(values.shipping), rounding: hide(values.rounding), total_lbp: hide(values.total_lbp), lines: values.lines.map((l) => ({ ...l, discount: hide(l.discount) })) };
 };
 
-export interface PartFormProps { parts: string[]; values: Values; onSave: (values: Values, sure: string[]) => void; onBack?: () => void }
+export interface PartFormProps { parts: string[]; values: Values; onSave: (values: Values, sure: string[]) => void; onBack?: () => void; busy?: boolean }
 /** Fields for the parts of an invoice that a person wants to type. "line list" is all lines. */
-export function PartForm({ parts, values, onSave, onBack }: PartFormProps) {
+export function PartForm({ parts, values, onSave, onBack, busy }: PartFormProps) {
   const say = useSay(), id = useId(), [draft, setDraft] = useState(() => shown(values)), [bad, setBad] = useState<string[]>([]);
   const has = (part: string) => parts.includes(part), set = (x: Partial<Values>) => setDraft({ ...draft, ...x });
   const allLines = has('line list'), rows = draft.lines.map((row, i) => [row, i] as const).filter(([, i]) => allLines || has(`line ${i + 1}`));
@@ -63,9 +63,10 @@ export function PartForm({ parts, values, onSave, onBack }: PartFormProps) {
         </fieldset>
       ))}
       {allLines && <div><Button size="control" icon="plus" onClick={() => set({ lines: [...draft.lines, { description: '', quantity: '', unit_price: '', discount: '', line_total: '' }] })}>{say('Add a line', 'إضافة سطر')}</Button></div>}
+      {values.lines.length > 0 && draft.lines.length !== values.lines.length && <p className="small" role="status">{say('Akeed will check all lines again.', 'سيراجع أكيد كل الأسطر من جديد.')}</p>}
       {has('totals') && <><p className="small ak-soft">{say('Leave empty what is not on the paper.', 'اترك فارغاً ما لا تجده على الورقة.')}</p><div className="q-sums">{TOTALS.map((key) => <Field key={key} type="amount" label={sumName[key]} value={draft[key] ?? ''} onChange={(v) => set({ [key]: v })} error={problem(key, draft[key])} />)}</div></>}
       {has('total_lbp') && <Field type="amount" label={say('Total in lira', 'المجموع بالليرة')} hint={say('Leave it empty if there is none', 'اتركه فارغاً إذا لم تجده')} value={draft.total_lbp ?? ''} onChange={(total_lbp) => set({ total_lbp })} error={problem('total_lbp', draft.total_lbp)} />}
-      <div className="ak-row q-go"><Button kind="primary" type="submit">{say('Save', 'حفظ')}</Button>{onBack && <Button kind="quiet" onClick={onBack}>{say('Back', 'رجوع')}</Button>}</div>
+      <div className="ak-row q-go"><Button kind="primary" type="submit" busy={busy}>{say('Save', 'حفظ')}</Button>{onBack && <Button kind="quiet" onClick={onBack}>{say('Back', 'رجوع')}</Button>}</div>
     </form>
   );
 }
