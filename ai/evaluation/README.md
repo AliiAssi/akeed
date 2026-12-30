@@ -21,7 +21,8 @@ It tests one model alone, without the fallback of the app.
    scoring instead, run `report` again for every model.
 4. 100 invoices is a small test: a gap of 2 or 3 points does not name a winner.
 
-5. `results/` is not in git. Copy a result to `final_results/` only when it is final.
+5. `results/` is not in git. Copy a result to `final_results/` only when it is final. The `.md` file is the
+   report. The `.csv` file has what the model answered, two reads for each invoice, to score again without new calls.
 
 ## The data
 
