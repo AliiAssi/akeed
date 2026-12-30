@@ -1,0 +1,12 @@
+# Only our own files, our API and Google's button. The pages carry small scripts of their own: 'unsafe-inline'.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' blob: data:; connect-src 'self' blob: https://akeed-api.ticket-checker-backend.workers.dev https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+/ar/app/*
+  X-Robots-Tag: noindex
+/en/app/*
+  X-Robots-Tag: noindex
+/assets/*
+  Cache-Control: public, max-age=31556952, immutable

@@ -1,8 +1,8 @@
-# Every push to main: checks, then the database, then ai/, then backend/. The website comes later.
+# Every push to main: checks, then the database, then ai/, then backend/, then the website.
 # To undo a release: git revert the commit and push.
 #
 # Secrets (repository → Settings → Secrets and variables → Actions):
-#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#   CLOUDFLARE_API_TOKEN (it also needs Account → Cloudflare Pages → Edit), CLOUDFLARE_ACCOUNT_ID
 # The app's own secrets stay in Cloudflare. A deployment keeps them, so GitHub never needs them.
 name: Deploy
 
@@ -21,6 +21,7 @@ concurrency:
 
 env:
   API_URL: https://akeed-api.ticket-checker-backend.workers.dev
+  WEBSITE_URL: https://akeed.pages.dev
 
 jobs:
   check:
@@ -51,3 +52,9 @@ jobs:
         run: npx wrangler deploy -c backend/wrangler.toml
       - name: The API and its database answer
         run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "$API_URL/healthz" | grep '"database":"ok"'
+      - name: Build the website
+        run: npm run build -w frontend
+      - name: Deploy the website
+        run: npx wrangler pages deploy frontend/build/client --project-name=akeed --branch=main
+      - name: The website answers
+        run: curl -fsS --retry 10 --retry-delay 3 --retry-all-errors "$WEBSITE_URL/en/" | grep -o '<title>Akeed[^<]*'

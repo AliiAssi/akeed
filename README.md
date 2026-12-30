@@ -4,6 +4,8 @@ For small shops in Lebanon and their accountants. Akeed reads supplier invoices 
 English, ١٢٣ and 123), marks every doubtful number in yellow instead of saving it quietly, and gives
 the approved ones to the website for Excel.
 
+**[Open Akeed](https://akeed.pages.dev)**
+
 **Accuracy:** on 100 computer-made invoices, 99 totals were right, and 1 invoice had a wrong number that was not marked ([Gemini 3.8 Flash, 30 December 2026](ai/evaluation/final_results/2026-12-30-gemini-3.8-flash.md)).
 
 | Home | A question, in Arabic |
@@ -16,7 +18,7 @@ The invoice in the picture is invented.
 |---|---|
 | [`backend/`](backend/README.md) | The API: accounts, shops, invoices, corrections, approval, guests. Has the database. |
 | `ai/` | Photo in, values and yellow marks out. No database and no address: only `backend/` can call it. |
-| `frontend/` | The website, in Arabic and English: the public pages, and the pages for shops and accountants. Not online yet. |
+| `frontend/` | The website, in Arabic and English: the public pages, and the pages for shops and accountants. |
 | [`ai/evaluation/`](ai/evaluation/README.md) | The test invoices, and the script that measures the reading. |
 | `shared/` | What they all need: the invoice, exact money, the maths of the yellow marks, and what an answer changes. |
 
@@ -62,8 +64,8 @@ runs all tests and checks the types. No test calls a real model, Google, Discord
 
 ## Going live
 
-Every push to `main` runs the checks, then updates the database, `ai/` and `backend/`, and asks the
-API if it is well (`.github/workflows/deploy.yml`). To undo a release, `git revert` it and push.
+Every push to `main` runs the checks, then updates the database, `ai/`, `backend/` and the website
+(`.github/workflows/deploy.yml`). To undo a release, `git revert` it and push.
 
 - Database changes are new files in `backend/migrations/`. Never edit one that is already live.
 - The keys stay in Cloudflare. After changing one in `.env`, send it with `npm run secrets`.

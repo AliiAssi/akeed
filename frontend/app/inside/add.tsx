@@ -9,7 +9,8 @@ import { MOST_PAGES, useUploads, type Upload } from './uploads';
 /** From paper to "sent". One photo goes on to its own page, several stay here in a list. */
 export default function Add() {
   const say = useSay(), lang = useLang(), go = useGo(), { shop, find, uploads } = useShop(), { list, offline, cut } = useUploads(uploads, shop?.id);
-  const only = list.length === 1 ? list[0]!.invoice : undefined;
+  // the first page of a long PDF can arrive before the next one is ready
+  const only = list.length === 1 && (list[0]!.photo?.pages ?? 1) === 1 ? list[0]!.invoice : undefined;
   useEffect(() => { if (only) go(`invoices/${only.id}`, { replace: true }); }, [only]);
   useEffect(() => () => uploads.tidy(), [uploads]);
   useEffect(() => { scrollTo({ top: 0, behavior: 'instant' }); }, []);
