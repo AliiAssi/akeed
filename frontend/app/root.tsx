@@ -4,7 +4,7 @@ import Missing, { Fallen } from './missing';
 import './ui/tokens.css';
 import './ui/akeed.css';
 import { LangProvider, useSay } from './ui/core';
-import { FIRST_SCRIPT } from './ui/site';
+import { FIRST_SCRIPT, useDark } from './ui/site';
 import titleFont from './ui/fonts/Kufam.woff2?url';
 
 export const links = () => [
@@ -13,15 +13,14 @@ export const links = () => [
 ];
 
 export function Layout({ children }: { children: ReactNode }) {
-  const lang = useLocation().pathname.startsWith('/en') ? 'en' : 'ar';
+  const lang = useLocation().pathname.startsWith('/ar') ? 'ar' : 'en', dark = useDark();
   return (
     // the script below adds a class and maybe a theme before React starts
     <html lang={lang} dir={lang === 'ar' ? 'rtl' : 'ltr'} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffb8d9" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#4a0a24" />
+        <meta name="theme-color" content={dark ? '#4a0a24' : '#ffb8d9'} />
         <script dangerouslySetInnerHTML={{ __html: FIRST_SCRIPT }} />
         <Meta />
         <Links />

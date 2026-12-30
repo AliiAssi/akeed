@@ -1,7 +1,6 @@
 /* The values of the design system. Other files use only these names. */
-/* light-dark() follows the phone. A choice in the footer sets data-theme and wins. */
-:root { color-scheme: light dark; }
-[data-theme="light"] { color-scheme: light; }
+/* light-dark() takes the light colour, until somebody chooses dark in the footer or in the settings. */
+:root { color-scheme: light; }
 [data-theme="dark"] { color-scheme: dark; }
 :root {
   --surface: light-dark(#ffffff, #1f0510);

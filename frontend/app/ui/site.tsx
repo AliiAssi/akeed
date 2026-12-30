@@ -7,31 +7,30 @@ import { useLang, useSay } from './core';
 const THEME = 'akeed-theme', LANG = 'akeed-lang';
 const keep = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* private window: the choice lasts for this page */ } };
 
-/** Runs before the first paint, so that the page never flashes in the wrong colours. */
-export const FIRST_SCRIPT = `(function(d){d.classList.add('js');if(/^\\/en(\\/|$)/.test(location.pathname)){d.lang='en';d.dir='ltr'}if(/[?&](sample=[1-3]|role=[sa])/.test(location.search))d.classList.add('has-step');try{var t=localStorage.getItem('${THEME}');if(t==='light'||t==='dark')d.dataset.theme=t}catch(e){}})(document.documentElement)`;
-/** On the start page only: to the saved language, or to Arabic. */
-export const LANG_SCRIPT = `(function(){var l;try{l=localStorage.getItem('${LANG}')}catch(e){}location.replace(l==='en'?'/en/':'/ar/')})()`;
+/** Runs before the first paint, so that the page never flashes in the wrong colours. Light is the normal look. */
+export const FIRST_SCRIPT = `(function(d){d.classList.add('js');if(/^\\/ar(\\/|$)/.test(location.pathname)){d.lang='ar';d.dir='rtl'}if(/[?&](sample=[1-3]|role=[sa])/.test(location.search))d.classList.add('has-step');try{if(localStorage.getItem('${THEME}')==='dark')d.dataset.theme='dark'}catch(e){}})(document.documentElement)`;
+/** On the start page only: to the saved language, or to English. */
+export const LANG_SCRIPT = `(function(){var l;try{l=localStorage.getItem('${LANG}')}catch(e){}location.replace(l==='ar'?'/ar/':'/en/')})()`;
 
-type Theme = 'system' | 'light' | 'dark';
+type Theme = 'light' | 'dark';
 const listeners = new Set<() => void>();
 const theme = {
   subscribe: (on: () => void) => { listeners.add(on); return () => { listeners.delete(on); }; },
-  get: () => (document.documentElement.dataset.theme ?? 'system') as Theme,
+  get: (): Theme => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),
   set: (t: Theme) => {
-    if (t === 'system') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+    if (t === 'dark') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
     keep(THEME, t);
     listeners.forEach((on) => on());
   },
 };
-const DARK = '(prefers-color-scheme: dark)';
-const watchDark = (on: () => void) => { const q = matchMedia(DARK), stop = theme.subscribe(on); q.addEventListener('change', on); return () => { stop(); q.removeEventListener('change', on); }; };
+const useTheme = () => useSyncExternalStore(theme.subscribe, theme.get, () => 'light');
 /** For what our colours do not reach, such as Google's button. */
-export const useDark = () => useSyncExternalStore(watchDark, () => (theme.get() === 'system' ? matchMedia(DARK).matches : theme.get() === 'dark'), () => false);
+export const useDark = () => useTheme() === 'dark';
 
 export const keepLang = (lang: string) => keep(LANG, lang);
 export function ThemeChoice() {
-  const say = useSay(), now = useSyncExternalStore(theme.subscribe, theme.get, () => 'system');
-  return <Choice kind="switch" label={say('Colours', 'الألوان')} value={now} onChange={(t) => theme.set(t as Theme)} options={[{ value: 'system', label: say('System', 'حسب الجهاز') }, { value: 'light', label: say('Light', 'فاتح') }, { value: 'dark', label: say('Dark', 'داكن') }]} />;
+  const say = useSay(), now = useTheme();
+  return <Choice kind="switch" label={say('Colours', 'الألوان')} value={now} onChange={(t) => theme.set(t as Theme)} options={[{ value: 'light', label: say('Light', 'فاتح') }, { value: 'dark', label: say('Dark', 'داكن') }]} />;
 }
 
 // ---------------------------------------------------------------- SiteFrame
