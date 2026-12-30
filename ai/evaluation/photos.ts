@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { AwsClient } from 'aws4fetch';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
-const FOLDERS = ['akeed_practice/images', 'akeed_testset/images'];
+const FOLDER = 'akeed_testset/images/';
 const PREFIX = 'evaluation/';
 
 export interface Bucket {
@@ -64,12 +64,11 @@ const md5 = (data: Uint8Array) => createHash('md5').update(data).digest('hex');
 
 export async function copyPhotos(action: 'upload' | 'download', bucket: Bucket, here = HERE): Promise<string> {
   const mine = new Map<string, Uint8Array>();
-  for (const folder of FOLDERS.filter((name) => existsSync(join(here, name)))) {
-    for (const file of readdirSync(join(here, folder)).filter((name) => name.endsWith('.png'))) {
-      mine.set(`${PREFIX}${folder}/${file}`, readFileSync(join(here, folder, file)));
-    }
+  const files = existsSync(join(here, FOLDER)) ? readdirSync(join(here, FOLDER)) : [];
+  for (const file of files.filter((name) => name.endsWith('.png'))) {
+    mine.set(`${PREFIX}${FOLDER}${file}`, readFileSync(join(here, FOLDER, file)));
   }
-  const stored = await bucket.list(PREFIX);
+  const stored = await bucket.list(PREFIX + FOLDER);
   const both = [...mine.keys()].filter((key) => stored.has(key));
   const different = both.filter((key) => md5(mine.get(key) as Uint8Array) !== stored.get(key));
   if (different.length > 0) throw new Error(`Not the same here and in R2, so nothing was copied: ${different.sort()}`);

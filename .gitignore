@@ -25,9 +25,8 @@ __pycache__/
 # The one exception: three small invented invoices that the guest page needs to work
 !backend/guest_samples/*.png
 
-# The test invoices with their answers, and the results of every try.
+# The test invoices with their answers, and the results of every try (evaluate.ts makes that folder).
 # Final results go in ai/evaluation/final_results/, which is not ignored.
-ai/evaluation/akeed_practice/
 ai/evaluation/akeed_testset/
 ai/evaluation/results/
 

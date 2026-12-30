@@ -2,9 +2,9 @@
  * Akeed: test how well a model reads the invoices, and how often it is wrong without saying so.
  *
  * Run from the ai/ folder:
- *   npm run evaluate run gemini -- --data akeed_practice   # practice first
- *   npm run evaluate run gemini                            # the real 100
- *   npm run evaluate report                                # the table
+ *   npm run evaluate run gemini -- --limit 2   # try two first
+ *   npm run evaluate run gemini                # all 100
+ *   npm run evaluate report                    # the table
  *
  * It uses the app's own prompts, model client, reader and yellow-mark rule, so it tests what we
  * ship. Every reply is saved, so stopping and starting again never repeats a call. Results are kept

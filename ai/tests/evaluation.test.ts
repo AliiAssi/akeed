@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, expect, test, vi } from 'vitest';
@@ -93,8 +93,7 @@ test('other prompts never reuse old results', () => {
   expect(() => report(options({ promptsId: 'changed' }))).toThrow('No results yet');
 });
 
-const practice = join(HERE, 'akeed_practice');
-test.skipIf(!existsSync(practice))('every practice answer can be read', () => {
-  cpSync(join(practice, 'answers.jsonl'), join(results, 'answers.jsonl'));
-  expect(loadAnswers(results).every((key) => parseInvoice(key)?.currency)).toBe(true);
+const testset = join(HERE, 'akeed_testset');
+test.skipIf(!existsSync(testset))('every answer of the test set can be read', () => {
+  expect(loadAnswers(testset).every((key) => parseInvoice(key)?.currency)).toBe(true);
 });

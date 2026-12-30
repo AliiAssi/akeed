@@ -6,7 +6,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { copyPhotos, r2Bucket } from '../evaluation/photos.ts';
 
 const ENV = { R2_ACCOUNT_ID: 'account', R2_BUCKET: 'bucket', R2_ACCESS_KEY_ID: 'id', R2_SECRET_ACCESS_KEY: 'secret' };
-const A = 'akeed_practice/images/a.png';
+const A = 'akeed_testset/images/a.png';
 const B = 'akeed_testset/images/b.png';
 let folder: string;
 let files: Map<string, Buffer>;
