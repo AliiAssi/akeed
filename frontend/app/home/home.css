@@ -161,7 +161,8 @@
 .h-hundred .ak-dots { grid-template-columns: repeat(10, 1fr); gap: clamp(5px, .9vw, 12px); }
 .h-hundred .ak-dots i { inline-size: auto; block-size: auto; aspect-ratio: 1; }
 .h-hundred .lead { margin-block: var(--space-2) var(--space-2); }
-.h-hundred .ak-btn { margin-inline-start: calc(-1 * var(--space-2)); }
+.h-hundred .small { overflow-wrap: anywhere; }
+.h-hundred a { color: inherit; text-underline-offset: 5px; }
 @media (min-width: 900px) { .h-hundred .ak-dots { grid-template-columns: repeat(25, 1fr); } .h-hundred > div { max-inline-size: 560px; margin-inline-start: calc(100% / 12 * 6); } }
 
 /* 8. What it does not do, and questions */

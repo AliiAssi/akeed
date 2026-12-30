@@ -37,7 +37,7 @@ export function MonthPicker({ month, months, onChange }: MonthPickerProps) {
 }
 
 // ---------------------------------------------------------------- InvoiceDots
-export interface InvoiceDotsProps { kind?: 'clients' | 'test'; groups: { kind: 'approved' | 'open' | 'right' | 'marked' | 'missed' | 'none'; count: number }[]; label: string }
+export interface InvoiceDotsProps { kind?: 'clients' | 'test'; groups: { kind: 'approved' | 'open' | 'right' | 'marked' | 'missed'; count: number }[]; label: string }
 /** One square for each invoice. More than 80 becomes one bar. */
 export function InvoiceDots({ kind = 'clients', groups, label }: InvoiceDotsProps) {
   const total = groups.reduce((n, g) => n + g.count, 0);

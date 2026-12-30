@@ -11,7 +11,7 @@ export default [
   route('ar/sign-up', 'account/sign-up.tsx', { id: 'sign-up-ar' }),
   route('en/sign-up', 'account/sign-up.tsx', { id: 'sign-up-en' }),
   ...['ar', 'en'].flatMap((lang) => [
-    ...['accuracy', 'privacy', 'terms'].map((page) => route(`${lang}/${page}`, `about/${page}.tsx`, { id: `${page}-${lang}` })),
+    ...['privacy', 'terms'].map((page) => route(`${lang}/${page}`, `about/${page}.tsx`, { id: `${page}-${lang}` })),
     route(`${lang}/404`, 'missing.tsx', { id: `missing-${lang}` }),
   ]),
   ...['ar', 'en'].map((lang) => route(`${lang}/app`, 'inside/inside.tsx', { id: `app-${lang}` }, [

@@ -31,5 +31,8 @@ ai/evaluation/akeed_testset/
 ai/evaluation/results/
 
 backup/
-docs/
+# The concept stays here. Only the two pictures of the README are in git
+docs/*
+!docs/images/
+!docs/images/*.jpg
 next.steps.txt

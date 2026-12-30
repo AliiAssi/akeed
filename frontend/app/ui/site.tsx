@@ -52,7 +52,6 @@ export function SiteFrame({ path = '', className = '', field, children }: SiteFr
       <a href={`/${lang}/`} aria-label={say('Akeed, home page', 'أكيد، الصفحة الرئيسية')}><Logo height={36} /></a>
       <nav className="label" aria-label={say('Main', 'التنقّل الرئيسي')}>
         {link('try/', 'Try it', 'جرّبه', 'ak-hide-phone')}
-        {link('accuracy/', 'Accuracy', 'الدقّة', 'ak-hide-phone')}
         <a href={`/${other}/${path}`} lang={other} dir={say('rtl', 'ltr')} onClick={() => keepLang(other)}>{say('العربية', 'English')}</a>
         {signedIn ? link('app/', 'Open Akeed', 'افتح أكيد') : link('sign-in/', 'Sign in', 'الدخول')}
       </nav>
@@ -65,7 +64,7 @@ export function SiteFrame({ path = '', className = '', field, children }: SiteFr
       <footer className="ak-site-foot ak-stage">
         <div className="ak-logo-box"><Logo kind="stretch" /></div>
         <div className="ak-site-foot-row">
-          <nav className="label" aria-label={say('More pages', 'صفحات أخرى')}>{link('try/', 'Try it', 'جرّبه')}{link('accuracy/', 'Accuracy', 'الدقّة')}{link('privacy/', 'Privacy', 'الخصوصية')}{link('terms/', 'Terms', 'الشروط')}</nav>
+          <nav className="label" aria-label={say('More pages', 'صفحات أخرى')}>{link('try/', 'Try it', 'جرّبه')}{link('privacy/', 'Privacy', 'الخصوصية')}{link('terms/', 'Terms', 'الشروط')}</nav>
           <div className="ak-js"><ThemeChoice /></div>
         </div>
         <p className="small ak-site-foot-law">{say('All shops and invoices shown here are invented. If you sign in with Google, Akeed uses your name and email only for your account.', 'كل المحلات والفواتير المعروضة هنا من ابتكارنا. إذا دخلت بحساب Google، يستخدم أكيد اسمك وبريدك لحسابك فقط.')}</p>

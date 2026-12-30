@@ -1,7 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 import Home, { meta } from '../app/home/home';
-import { result } from '../app/about/result';
 import { SAMPLES } from '../app/home/samples';
 import { LangProvider, plus, same, times, type Lang } from '../app/ui/core';
 
@@ -15,16 +15,24 @@ test('the page is complete without scripts', () => {
   expect(en).toContain('6 × 4.50 = 27.00</bdi>. It fits.');
   expect(ar).toContain('8 × 3.25 = 26.00</bdi>. الحساب صحيح.');
   for (const step of [1, 2, 3, 4]) expect(en).toContain(`data-at="${step}"`);
-  expect(en).toContain(`wrong numbers that it did not mark in ${result.unmarked} of 100 invoices.`);
   expect(en).toContain('href="/en/privacy/"');
   expect(ar).toContain('href="/en/"');
+});
+
+test('the hundred squares show the final test, and name the source of the invoices', () => {
+  const file = readFileSync(new URL('../../ai/evaluation/final_results/2026-12-30-gemini-3.8-flash.md', import.meta.url), 'utf8');
+  const unmarked = Number(/Wrong number that was not flagged\*\* \| (\d+) of 100/.exec(file)?.[1]), en = page('en'), section = en.slice(en.indexOf('class="h-hundred"'));
+  expect(section).toContain(`wrong numbers that it did not mark in ${unmarked} of 100 invoices.`);
+  expect(section.match(/ak-dot--missed/g)).toHaveLength(unmarked);
+  expect(section.match(/ak-dot--right/g)).toHaveLength(100 - unmarked);
+  expect(section).toMatch(/KhalfounMehdi.*CC BY 4\.0/s);
 });
 
 test('the Arabic page has no English text, except the names on the paper', () => {
   const text = page('ar').replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, ' ');
   const words = new Set(text.match(/[A-Za-z]{3,}/g));
   const paper = SAMPLES.flatMap((s) => [s.invoice.supplier, ...s.invoice.lines.map((l) => l.name)]).join(' ');
-  expect([...words].filter((w) => !paper.includes(w)).sort()).toEqual(['English', 'Excel', 'Google', 'PDF']);
+  expect([...words].filter((w) => !paper.includes(w)).sort()).toEqual(['English', 'Excel', 'Google', 'KhalfounMehdi', 'PDF', 'arabic', 'invoices', 'latin', 'synthetic']);
 });
 
 test('title and links for both languages', () => {

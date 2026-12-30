@@ -28,7 +28,7 @@ The models are in `MODELS` in `evaluate.ts`. With a paid key a run costs money: 
 
 1. Never change `akeed_testset/`, and never use it to improve the prompts or the yellow-mark rule.
 2. Run the 100 only when the prompts are final. After a change of the prompts, old results do not count any more.
-3. When a result is final, copy it to `final_results/` and put its number in `frontend/app/about/results.json`.
+3. When a result is final, copy it to `final_results/` and put its number in `UNMARKED` in `frontend/app/home/home.tsx`.
 4. 100 invoices is a small test: a gap of 2 or 3 points does not name a winner.
 
 ## The 100 invoices

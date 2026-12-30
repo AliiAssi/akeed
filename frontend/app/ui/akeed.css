@@ -190,7 +190,7 @@ html:not(.js) .ak-js, .js .ak-nojs { display: none !important; }
 .ak-bar { display: flex; gap: 5px; }
 .ak-bar i { block-size: 16px; border-radius: var(--radius-square); }
 .ak-dot--approved, .ak-dot--right { background: var(--recorded); }
-.ak-dot--open, .ak-dot--none { box-shadow: inset 0 0 0 2px var(--line-control); }
+.ak-dot--open { box-shadow: inset 0 0 0 2px var(--line-control); }
 .ak-dot--marked { background: var(--doubt); }
 .ak-dot--missed { background: linear-gradient(135deg, transparent 42%, var(--danger) 42% 58%, transparent 58%), var(--surface); box-shadow: inset 0 0 0 2px var(--danger); }
 

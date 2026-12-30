@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { publicMeta } from '../meta';
 import { Button, Icon } from '../ui/base';
-import { useLang, useMotion, useSay } from '../ui/core';
+import { plural, useLang, useMotion, useSay } from '../ui/core';
 import { Digit, READINGS } from '../ui/digit';
-import { ofHundred, result, squares } from '../about/result';
 import { InvoiceDots } from '../ui/frames';
 import { SiteFrame } from '../ui/site';
 import './home.css';
@@ -38,17 +37,24 @@ function Sentence() {
   return <section className="h-sentence"><Tag>{say('A wrong number in your books costs more than a question. So when Akeed is not sure, it asks.', 'رقم خاطئ في دفاترك يكلّف أكثر من سؤال. لذلك، عندما لا يكون أكيد متأكّداً، يسأل.')}</Tag></section>;
 }
 
+/**
+ * How many of the 100 test invoices had a wrong number that Akeed did not mark. Only from a final result in
+ * ai/evaluation/final_results/, and only for the model that reads for our users.
+ */
+const UNMARKED = 1;
+
 /** 7. One square for each test invoice. */
 function Hundred() {
-  const say = useSay(), lang = useLang(), { unmarked } = result;
-  const last = unmarked === null ? say('Not measured yet.', 'لم نقِس بعد.') : say('Last result: wrong numbers that it did not mark in ', 'آخر نتيجة: أرقام خاطئة لم ينتبه إليها في ') + ofHundred(lang, unmarked) + '.';
+  const say = useSay(), lang = useLang();
+  const last = plural(lang, UNMARKED, { en: ['Last result: wrong numbers that it did not mark in # of 100 invoices.', 'Last result: wrong numbers that it did not mark in # of 100 invoices.'],
+    ar: { one: 'آخر نتيجة: أرقام خاطئة لم ينتبه إليها في فاتورة واحدة من 100.', two: 'آخر نتيجة: أرقام خاطئة لم ينتبه إليها في فاتورتين من 100.', few: 'آخر نتيجة: أرقام خاطئة لم ينتبه إليها في # فواتير من 100.', other: 'آخر نتيجة: أرقام خاطئة لم ينتبه إليها في # من 100 فاتورة.' } });
   return (
     <section className="h-hundred" aria-labelledby="hundred">
-      <InvoiceDots kind="test" groups={squares(unmarked)} label={last} />
+      <InvoiceDots kind="test" groups={[{ kind: 'missed', count: UNMARKED }, { kind: 'right', count: 100 - UNMARKED }]} label={last} />
       <div>
         <h2 id="hundred" className="title">{say('A hundred squares', 'مئة مربّع')}</h2>
-        <p className="lead">{say('We test Akeed on 100 computer-made public invoices and show its mistakes too.', 'نختبر أكيد على 100 فاتورة عامة مصنوعة بالكمبيوتر، ونعرض أخطاءه أيضاً.')} {last}</p>
-        <Button kind="quiet" href={`/${lang}/accuracy/`}>{say('How we test', 'كيف نختبر')}</Button>
+        <p className="lead">{say('We test Akeed on 100 computer-made public invoices, checked by script and reviewed with AI, and show its mistakes too.', 'نختبر أكيد على 100 فاتورة عامة مصنوعة بالكمبيوتر، فُحصت ببرنامج وراجعناها بمساعدة الذكاء الاصطناعي، ونعرض أخطاءه أيضاً.')} {last}</p>
+        <p className="small ak-soft">{say('Source:', 'المصدر:')} <a href="https://huggingface.co/datasets/KhalfounMehdi/arabic-latin-invoices-synthetic"><bdi dir="ltr">KhalfounMehdi, arabic-latin-invoices-synthetic</bdi></a>{say(', licence', '، برخصة')} <a href="https://creativecommons.org/licenses/by/4.0/"><bdi dir="ltr">CC BY 4.0</bdi></a></p>
       </div>
     </section>
   );
@@ -58,7 +64,6 @@ function Hundred() {
 function DoesNot() {
   const say = useSay();
   const questions: [string, ReactNode][] = [
-    [say('Does it read handwriting?', 'هل يقرأ خطّ اليد؟'), say('We have not tested that yet. Try it with your own invoice and check the result.', 'لم نختبر ذلك بعد. جرّبه على فاتورتك وتأكّد من النتيجة.')],
     [say('What can I send?', 'ماذا يمكنني أن أرسل؟'), say('A photo or a PDF. One page for each invoice.', 'صورة أو ملف PDF. صفحة واحدة لكل فاتورة.')],
     [say('Who sees my invoices?', 'من يرى فواتيري؟'), say('You, the accountants you choose, and the services that help us read and store them.', 'أنت، والمحاسبون الذين تختارهم، والخدمات التي تساعدنا على قراءتها وحفظها.')],
     [say('Can I delete a photo?', 'هل يمكنني حذف الصورة؟'), say('Yes, at any time.', 'نعم، في أي وقت.')],
