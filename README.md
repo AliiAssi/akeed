@@ -1,10 +1,12 @@
-# Akeed · أكيد
+# Akeed (أكيد)
+
+[![Deploy](https://github.com/AliiAssi/akeed/actions/workflows/deploy.yml/badge.svg)](https://github.com/AliiAssi/akeed/actions/workflows/deploy.yml)
 
 For small shops in Lebanon and their accountants. Akeed reads supplier invoices from photos (Arabic,
-English, ١٢٣ and 123), marks every doubtful number in yellow instead of saving it quietly, and gives
-the approved ones to the website for Excel.
+English, ١٢٣ and 123), marks every doubtful number in yellow instead of saving it quietly, and puts
+the approved invoices in an Excel file.
 
-**[Open Akeed](https://akeed.pages.dev)**
+**[Open Akeed](https://akeed.pages.dev)** (you can try it without an account)
 
 **Accuracy:** on 100 computer-made invoices, 99 totals were right, and 1 invoice had a wrong number that was not marked ([Gemini 3.8 Flash, 30 December 2026](ai/evaluation/final_results/2026-12-30-gemini-3.8-flash.md)).
 
@@ -14,58 +16,70 @@ the approved ones to the website for Excel.
 
 The invoice in the picture is invented.
 
+## How a photo is read
+
+1. The website shrinks the photo and turns it upright. A PDF becomes one picture per page.
+2. The model reads the photo twice, with two different prompts: once from the top, and once from the
+   bottom up, only to check the first.
+3. Code, not the model, decides what is doubtful. A part turns yellow when the two readings differ,
+   when the numbers do not add up, or when a value could not be read.
+4. A person answers each yellow part. An invoice with an open question can never be approved, and only
+   approved invoices go into the Excel file.
+
+The rule is in [`shared/src/rules.ts`](shared/src/rules.ts) and
+[`flag-rule.ts`](ai/src/application/services/reading/flag-rule.ts).
+
+## Architecture
+
 | Folder | What it does |
 |---|---|
+| [`frontend/`](frontend/README.md) | The website, in Arabic and English: the public pages, and the pages for shops and accountants. |
 | [`backend/`](backend/README.md) | The API: accounts, shops, invoices, corrections, approval, guests. Has the database. |
-| `ai/` | Photo in, values and yellow marks out. No database and no address: only `backend/` can call it. |
-| `frontend/` | The website, in Arabic and English: the public pages, and the pages for shops and accountants. |
+| [`ai/`](ai/README.md) | Photo in, values and yellow marks out. No database and no address: only `backend/` can call it. |
 | [`ai/evaluation/`](ai/evaluation/README.md) | The test invoices, and the script that measures the reading. |
 | `shared/` | What they all need: the invoice, exact money, the maths of the yellow marks, and what an answer changes. |
 
-Both services follow the same layers: `presentation` (API) → `application` (rules) →
-`infrastructure` (database, photos, queue), wired together in `core/registry.ts`. `application` holds
-only `dtos`, `iservices` (what a service offers) and `services` (how it does it).
-
-It is TypeScript on Cloudflare's free plan: Workers, D1 (database), R2 (photos) and Queues.
-
 ```
-frontend → backend → D1, R2
+frontend → backend → D1 (database), R2 (photos)
               ↓ queue, three at a time
            backend → ai → Gemini 3.8 Flash → Flash-Lite → Groq
 ```
 
-## Start it
+`backend/` has three layers: `presentation` (API) → `application` (rules) → `infrastructure` (database,
+photos, queue). `ai/` needs only `application`. In both, `core/registry.ts` wires the parts together,
+and `application` holds only `dtos`, `iservices` (what a service offers) and `services` (how it does it).
 
-You need Node 22. Once: `npm install`, and add the missing lines of `.env.example` to `.env`. Then:
+Built with TypeScript, React, React Router, GSAP and Hono, on Cloudflare's free plan: Pages, Workers,
+D1, R2 and Queues.
 
-```bash
-npm run dev
-```
+## Run locally
 
-The API is on http://localhost:8787, with its own database and photos on your computer. The models
-are the real ones: a read uses up a free read, or costs about 2 cents with a paid key.
-
-```bash
-npm run dev -w frontend
-```
-
-The website is on http://localhost:5173. Trying Akeed, signing in and everything after it need the API.
-
-- `UNMARKED` in `app/home/home.tsx`: the test result on the home page. Fill it in only from a final result, and only
-  with the model that reads for our users. When that model changes, test again and change it.
-- `app/about/privacy.tsx`: everything there must be true. When something changes, change the page and its date.
-- `app/contact.ts`: the address to write to. While it is empty, no page shows one.
+You need Node 22. Once: `npm install`, and copy `.env.example` to `.env` and fill it in. Then, in two
+terminals:
 
 ```bash
-npm run check
+npm run dev                  # the API and the AI service: http://localhost:8787
+npm run dev -w frontend      # the website: http://localhost:5173
 ```
 
-runs all tests and checks the types. No test calls a real model, Google, Discord or Cloudflare.
+The database and the photos are on your computer. The models are the real ones: a read uses up a free
+read, or costs about 2 cents with a paid key.
+
+## Tests
+
+```bash
+npm run check                # all tests and types
+npm test -w backend          # one folder: shared, ai, backend or frontend
+```
+
+No test calls a real model, Google, Discord or Cloudflare. How well the model reads is measured apart,
+in [`ai/evaluation/`](ai/evaluation/README.md).
 
 ## Going live
 
 Every push to `main` runs the checks, then updates the database, `ai/`, `backend/` and the website
-(`.github/workflows/deploy.yml`). To undo a release, `git revert` it and push.
+([deploy.yml](.github/workflows/deploy.yml)). Other branches and pull requests only run the checks
+([ci.yml](.github/workflows/ci.yml)). To undo a release, `git revert` it and push.
 
 - Database changes are new files in `backend/migrations/`. Never edit one that is already live.
 - The keys stay in Cloudflare. After changing one in `.env`, send it with `npm run secrets`.
@@ -94,3 +108,13 @@ The only pictures in git are the three invented invoices of the guest page and t
   are deleted (`backend/src/application/services/cleanup-service.ts`). Invoices and their photos never are.
 - **Alerts:** warnings and errors go to Discord, at most one every 15 minutes for the same problem.
   They never carry invoice data. The logs are in Cloudflare, under Workers.
+
+## License
+
+[MIT](LICENSE), except what others made:
+
+- the [React Bits](https://reactbits.dev) components in `frontend/app/ui/rb/`, under
+  [their own license](frontend/app/ui/rb/LICENSE.md)
+- the fonts Kufam and Alexandria, under the SIL Open Font License 1.1
+- the test invoices, from [KhalfounMehdi/arabic-latin-invoices-synthetic](https://huggingface.co/datasets/KhalfounMehdi/arabic-latin-invoices-synthetic),
+  under CC BY 4.0
