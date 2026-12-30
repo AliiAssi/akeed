@@ -23,10 +23,10 @@ const DEFAULTS = {
   MAX_UPLOAD_KB: 700,
 
   // Guests try the tool without an account. The free Gemini key reads about 10 invoices a day for
-  // everybody, so the last number keeps some for the shops. 0: guests only see saved samples.
+  // guests and shops together, then the backup models read. 0 a day: guests only see saved samples.
   GUEST_READS_PER_BROWSER: 5,
   GUEST_READS_PER_IP: 15,
-  GUEST_READS_PER_DAY: 8,
+  GUEST_READS_PER_DAY: 20,
   // A guest waits for the answer on the page.
   GUEST_TIMEOUT_SECONDS: 90,
 
