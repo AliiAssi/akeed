@@ -90,5 +90,7 @@ The only pictures in git are the three invented invoices of the guest page and t
   `VISION_MODELS` (`ai/wrangler.toml`) reads the whole invoice. The first has 140 seconds, or 40 when
   a guest is waiting, and the others share what is left. `invoices.ai_model` says which one did.
 - **A read that stops in the middle** becomes `failed` a few minutes later, and can be read again.
+- **Leftovers:** every night, photos that no invoice has, old guest codes and old wrong-password counts
+  are deleted (`backend/src/application/services/cleanup-service.ts`). Invoices and their photos never are.
 - **Alerts:** warnings and errors go to Discord, at most one every 15 minutes for the same problem.
   They never carry invoice data. The logs are in Cloudflare, under Workers.

@@ -107,6 +107,17 @@ export class InvoiceRepository implements IInvoiceRepository {
     return meta.changes > 0;
   }
 
+  async photosWithoutInvoice(photos: string[]): Promise<string[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT value AS photo FROM json_each(?)
+         WHERE value NOT IN (SELECT photo_key FROM invoices WHERE photo_key IS NOT NULL)`,
+      )
+      .bind(JSON.stringify(photos))
+      .all<{ photo: string }>();
+    return results.map(({ photo }) => photo);
+  }
+
   private async write(invoice: Seen, change: InvoiceChangeDTO, condition = ''): Promise<boolean> {
     const columns = toColumns(change);
     const names = Object.keys(columns).map((name) => `${name} = ?, `);

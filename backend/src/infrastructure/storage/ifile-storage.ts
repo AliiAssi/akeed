@@ -3,4 +3,6 @@ export interface IFileStorage {
   save(data: Uint8Array): Promise<string>;
   read(key: string): Promise<Uint8Array | null>;
   delete(key: string): Promise<void>;
+  /** The keys that start with `start`, of files saved before this moment. */
+  savedBefore(start: string, moment: string): Promise<string[]>;
 }

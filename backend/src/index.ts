@@ -23,4 +23,15 @@ export default {
       await alerts.flush();
     }
   },
+
+  /** Once a night (see wrangler.toml). */
+  async scheduled(_, env) {
+    const { container, alerts } = openContext(env);
+    try {
+      await container.resolve('cleanupService').run();
+    } catch (error) {
+      container.resolve('logger').error('the cleanup stopped', { problem: (error as Error).message });
+    }
+    await alerts.flush();
+  },
 } satisfies ExportedHandler<Env, ReadMessage>;

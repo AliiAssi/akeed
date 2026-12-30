@@ -27,4 +27,6 @@ export interface IInvoiceRepository {
   /** The reader starts now and is done before `until`. null: there is nothing to read. */
   startReading(invoiceId: number, until: string): Promise<(Seen & { photo_key: string | null }) | null>;
   delete(invoice: Seen): Promise<boolean>;
+  /** Those of these photos that no invoice has. */
+  photosWithoutInvoice(photos: string[]): Promise<string[]>;
 }

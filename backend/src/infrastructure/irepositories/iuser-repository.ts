@@ -15,4 +15,6 @@ export interface ILoginAttemptRepository {
   failures(email: string, since: string): Promise<number>;
   add(email: string, now: string, since: string): Promise<void>;
   clear(email: string): Promise<void>;
+  /** Old counts, with the emails in them. */
+  forgetBefore(moment: string): Promise<void>;
 }

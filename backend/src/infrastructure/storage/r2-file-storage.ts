@@ -18,4 +18,15 @@ export class R2FileStorage implements IFileStorage {
   async delete(key: string): Promise<void> {
     await this.bucket.delete(`uploads/${key}`);
   }
+
+  async savedBefore(start: string, moment: string): Promise<string[]> {
+    const keys: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await this.bucket.list({ prefix: `uploads/${start}`, ...(cursor && { cursor }) });
+      for (const file of page.objects) if (file.uploaded.toISOString() < moment) keys.push(file.key.slice('uploads/'.length));
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+    return keys;
+  }
 }

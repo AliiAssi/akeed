@@ -87,4 +87,8 @@ export class LoginAttemptRepository implements ILoginAttemptRepository {
   async clear(email: string): Promise<void> {
     await this.db.prepare('DELETE FROM login_attempts WHERE email = ?').bind(email).run();
   }
+
+  async forgetBefore(moment: string): Promise<void> {
+    await this.db.prepare('DELETE FROM login_attempts WHERE since < ?').bind(moment).run();
+  }
 }

@@ -37,6 +37,10 @@ max_batch_timeout = 0
 max_concurrency = 3
 max_retries = 2
 
+# The cleanup of leftovers, every night at 02:15 UTC
+[triggers]
+crons = ["15 2 * * *"]
+
 # The three invoices that a guest can try
 [[rules]]
 type = "Data"

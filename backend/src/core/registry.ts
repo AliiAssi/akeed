@@ -2,6 +2,7 @@ import { Container } from '@akeed/shared/container';
 import type { Logger } from '@akeed/shared/logging';
 import type { IAIGateway } from '../application/iservices/iai-gateway.ts';
 import type { IAuthService } from '../application/iservices/iauth-service.ts';
+import type { ICleanupService } from '../application/iservices/icleanup-service.ts';
 import type { IExportService } from '../application/iservices/iexport-service.ts';
 import type { IGoogleVerifier } from '../application/iservices/igoogle-verifier.ts';
 import type { IGuestService } from '../application/iservices/iguest-service.ts';
@@ -11,6 +12,7 @@ import type { IPasswordHasher } from '../application/iservices/ipassword-hasher.
 import type { IShopService } from '../application/iservices/ishop-service.ts';
 import { AIGateway } from '../application/services/ai-gateway.ts';
 import { AuthService } from '../application/services/auth-service.ts';
+import { CleanupService } from '../application/services/cleanup-service.ts';
 import { ExportService } from '../application/services/export-service.ts';
 import { GoogleVerifier } from '../application/services/google-verifier.ts';
 import { SAMPLES, type Sample } from '../application/services/guest/samples.ts';
@@ -56,6 +58,7 @@ export interface Registry {
   invoiceReader: IInvoiceReader;
   exportService: IExportService;
   guestService: IGuestService;
+  cleanupService: ICleanupService;
 }
 
 export type AppContainer = Container<Registry>;
@@ -109,6 +112,14 @@ export function configure(env: Env, logger: Logger): AppContainer {
       (c) =>
         new GuestService(
           c.resolve('aiGateway'), c.resolve('guestUsage'), c.resolve('samples'), config(c), logger, c.resolve('now'),
+        ),
+    )
+    .singleton(
+      'cleanupService',
+      (c) =>
+        new CleanupService(
+          c.resolve('loginAttempts'), c.resolve('guestUsage'), c.resolve('invoices'), c.resolve('files'), logger,
+          c.resolve('now'),
         ),
     );
 }
