@@ -15,6 +15,7 @@ export const PROVIDERS = {
 
 export function buildVisionClient(
   config: Config, provider: string, model: string, timeoutSeconds = config.VISION_TIMEOUT_SECONDS,
+  settings?: Record<string, unknown>,
 ): IVisionClient {
   if (!Object.hasOwn(PROVIDERS, provider)) {
     const known = Object.keys(PROVIDERS).sort().join(', ');
@@ -29,5 +30,6 @@ export function buildVisionClient(
     apiKey: config[key],
     model,
     timeoutSeconds,
+    settings,
   });
 }

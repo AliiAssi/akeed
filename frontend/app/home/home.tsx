@@ -3,6 +3,7 @@ import { publicMeta } from '../meta';
 import { Button, Icon } from '../ui/base';
 import { useLang, useMotion, useSay } from '../ui/core';
 import { Digit, READINGS } from '../ui/digit';
+import { ofHundred, result, squares } from '../about/result';
 import { InvoiceDots } from '../ui/frames';
 import { SiteFrame } from '../ui/site';
 import './home.css';
@@ -37,16 +38,17 @@ function Sentence() {
   return <section className="h-sentence"><Tag>{say('A wrong number in your books costs more than a question. So when Akeed is not sure, it asks.', 'رقم خاطئ في دفاترك يكلّف أكثر من سؤال. لذلك، عندما لا يكون أكيد متأكّداً، يسأل.')}</Tag></section>;
 }
 
-/** 7. One square for each test invoice. All empty until the test has run. */
+/** 7. One square for each test invoice. */
 function Hundred() {
-  const say = useSay(), lang = useLang();
+  const say = useSay(), lang = useLang(), { unmarked } = result;
+  const last = unmarked === null ? say('Not measured yet.', 'لم نقِس بعد.') : say('Last result: wrong numbers that it did not mark in ', 'آخر نتيجة: أرقام خاطئة لم ينتبه إليها في ') + ofHundred(lang, unmarked) + '.';
   return (
     <section className="h-hundred" aria-labelledby="hundred">
-      <InvoiceDots kind="test" groups={[{ kind: 'none', count: 100 }]} label={say('100 test invoices, none measured yet', '100 فاتورة اختبار، لم تُقَس أي منها بعد')} />
+      <InvoiceDots kind="test" groups={squares(unmarked)} label={last} />
       <div>
         <h2 id="hundred" className="title">{say('A hundred squares', 'مئة مربّع')}</h2>
-        <p className="lead">{say('We test Akeed on 100 computer-made public invoices and show its mistakes too. Not measured yet.', 'نختبر أكيد على 100 فاتورة عامة مصنوعة بالكمبيوتر، ونعرض أخطاءه أيضاً. لم نقِس بعد.')}</p>
-        <Button kind="quiet" href={`/${lang}/accuracy/`}>{say('What we will measure', 'ما الذي سنقيسه')}</Button>
+        <p className="lead">{say('We test Akeed on 100 computer-made public invoices and show its mistakes too.', 'نختبر أكيد على 100 فاتورة عامة مصنوعة بالكمبيوتر، ونعرض أخطاءه أيضاً.')} {last}</p>
+        <Button kind="quiet" href={`/${lang}/accuracy/`}>{say('How we test', 'كيف نختبر')}</Button>
       </div>
     </section>
   );

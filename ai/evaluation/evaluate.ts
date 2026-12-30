@@ -31,12 +31,14 @@ import { CHECK_READ, FIRST_READ } from '../src/core/prompts.ts';
 
 export const HERE = fileURLToPath(new URL('.', import.meta.url));
 
-/** Name: provider, model, calls per minute. Free limits change: check yours. */
-const MODELS: Record<string, [provider: string, model: string, perMinute: number]> = {
-  gemini: ['gemini', 'gemini-3.8-flash', 8],
+/** Name: provider, model, calls per minute, more for the request. The free limits are lower (3.8 Flash: 8): check yours. */
+const MODELS: Record<string, [provider: string, model: string, perMinute: number, settings?: Record<string, unknown>]> = {
+  gemini: ['gemini', 'gemini-3.8-flash', 60],
   'gemini-lite': ['gemini', 'gemini-3.5-flash-lite', 10],
   groq: ['groq', 'qwen/qwen3.8-27b', 2],
   gemma: ['openrouter', 'google/gemma-4-31b-it:free', 10],
+  // This one costs money: https://developers.openai.com/api/docs/pricing
+  sol: ['openai', 'gpt-5.6-sol', 60, { reasoning_effort: 'low' }],
 };
 const PROMPTS = { a: FIRST_READ, b: CHECK_READ };
 type Read = keyof typeof PROMPTS;
@@ -98,7 +100,7 @@ export function loadAnswers(data: string): Answer[] {
 }
 
 export async function run(name: string, options: Options, client?: IVisionClient): Promise<void> {
-  const [provider, model, perMinute] = MODELS[name] ?? [];
+  const [provider, model, perMinute, settings] = MODELS[name] ?? [];
   if (!provider || !model || !perMinute) throw new Error(`Unknown model ${name}. Known: ${Object.keys(MODELS).join(', ')}`);
   const data = findData(options.data);
   const folder = join(options.results, PROMPTS_ID, basename(data), name);
@@ -112,7 +114,7 @@ export async function run(name: string, options: Options, client?: IVisionClient
   const reader =
     client ??
     new ResilientVisionClient(
-      new PacedClient(buildVisionClient(loadConfig(process.env), provider, model), perMinute),
+      new PacedClient(buildVisionClient(loadConfig(process.env), provider, model, undefined, settings), perMinute),
       { attempts: 6, firstWait: 5, maxWait: 300 },
     );
   let stop = '';

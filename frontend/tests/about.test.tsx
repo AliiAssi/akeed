@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { Accuracy } from '../app/about/accuracy';
 import Privacy from '../app/about/privacy';
-import results from '../app/about/results.json';
+import { result } from '../app/about/result';
 import Terms from '../app/about/terms';
 import Home from '../app/home/home';
 import { LangProvider, type Lang } from '../app/ui/core';
@@ -16,7 +17,6 @@ const html = (page: ReactNode, lang: Lang = 'en') => renderToStaticMarkup(<LangP
 const words = (page: string) => new Set(page.replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, ' ').replace(/&\w+;/g, ' ').match(/[A-Za-z]{3,}/g));
 
 test('before the final test there are only empty squares', () => {
-  expect(results).toEqual({ date: null, unmarked: null });
   const page = html(<Accuracy date={null} unmarked={null} />);
   expect(page.match(/ak-dot--none/g)).toHaveLength(100);
   expect(page).not.toMatch(/ak-dot--(right|missed|marked)/);
@@ -32,6 +32,12 @@ test('with a result: "n of 100", never a percent, and the source of the invoices
   expect(page).not.toContain('not been run');
   expect(page.replace(/<[^>]+>/g, '')).not.toContain('%');
   expect(page).toMatch(/KhalfounMehdi.*CC BY 4\.0/s);
+});
+
+test('the result on the page is the one of the final test', () => {
+  const file = readFileSync(new URL('../../ai/evaluation/final_results/2026-12-30-gemini-3.8-flash.md', import.meta.url), 'utf8');
+  expect(file).toContain(`| **Wrong number that was not flagged** | ${result.unmarked} of 100 |`);
+  expect(file).toContain(result.date);
 });
 
 test('no mistake at all is a result too', () => {

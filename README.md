@@ -140,4 +140,6 @@ Anybody can try the tool without an account: three sample invoices, or their own
   together. After that, the fallbacks read.
 - Google's **free** tier may use what it receives to improve its products, and people may review it.
   This is known and accepted for the photos of shops and guests. A paid key changes that.
+- Final test of 30 December 2026: 1 of 100 invoices had a wrong number that Akeed did not mark, with
+  Gemini 3.8 Flash. The fallbacks were not tested on the 100.
 - Not tested yet: handwriting, lira totals, and real photos.

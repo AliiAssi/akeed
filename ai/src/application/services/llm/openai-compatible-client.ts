@@ -14,6 +14,8 @@ export interface ClientOptions {
   apiKey: string;
   model: string;
   timeoutSeconds: number;
+  /** More for the request, such as { reasoning_effort: 'low' }. */
+  settings?: Record<string, unknown> | undefined;
   fetchImpl?: typeof fetch;
 }
 
@@ -79,6 +81,7 @@ export class OpenAICompatibleClient implements IVisionClient {
     ];
     const [before = '', after = ''] = JSON.stringify({
       model: this.o.model,
+      ...this.o.settings,
       response_format: { type: 'json_object' },
       messages: [{ role: 'user', content }],
     }).split(PHOTO_GOES_HERE);

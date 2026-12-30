@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 import Home, { meta } from '../app/home/home';
+import { result } from '../app/about/result';
 import { SAMPLES } from '../app/home/samples';
 import { LangProvider, plus, same, times, type Lang } from '../app/ui/core';
 
@@ -14,7 +15,7 @@ test('the page is complete without scripts', () => {
   expect(en).toContain('6 × 4.50 = 27.00</bdi>. It fits.');
   expect(ar).toContain('8 × 3.25 = 26.00</bdi>. الحساب صحيح.');
   for (const step of [1, 2, 3, 4]) expect(en).toContain(`data-at="${step}"`);
-  expect(en).toContain('Not measured yet.');
+  expect(en).toContain(`wrong numbers that it did not mark in ${result.unmarked} of 100 invoices.`);
   expect(en).toContain('href="/en/privacy/"');
   expect(ar).toContain('href="/en/"');
 });

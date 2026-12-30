@@ -47,6 +47,17 @@ test('request and reply', async () => {
   expect(seen[0]?.init.headers).toMatchObject({ Authorization: 'Bearer secret-key' });
 });
 
+test('a model can get its own settings', async () => {
+  let sent: Record<string, unknown> = {};
+  const fetchImpl = (async (_: string, init: RequestInit) => {
+    sent = JSON.parse(String(init.body));
+    return good();
+  }) as typeof fetch;
+  const options = { provider: 'p', url: 'http://model.test/chat', apiKey: 'k', model: 'm-1', timeoutSeconds: 5 };
+  await new OpenAICompatibleClient({ ...options, fetchImpl, settings: { reasoning_effort: 'low' } }).ask('p', PHOTO);
+  expect(sent).toMatchObject({ model: 'm-1', reasoning_effort: 'low' });
+});
+
 test('a passing problem is tried again', async () => {
   const { patient, seen, waits } = client(new TypeError('down'), says(429, 'Please retry in 7.5s'), good);
   expect((await patient.ask('p', PHOTO)).text).toBe('{}');

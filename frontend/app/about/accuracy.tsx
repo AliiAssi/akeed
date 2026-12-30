@@ -4,22 +4,18 @@ import { longDate, useLang, useSay } from '../ui/core';
 import { InvoiceDots } from '../ui/frames';
 import { SiteFrame } from '../ui/site';
 import './about.css';
-import results from './results.json';
+import { ofHundred, result, squares, type Result } from './result';
 
 export const meta = publicMeta('accuracy/',
   ['How often is Akeed right?', 'We test Akeed on 100 invoices and publish the result, mistakes included.'],
   ['كم مرّة يصيب أكيد؟', 'نختبر أكيد على 100 فاتورة، وننشر النتيجة مع الأخطاء.']);
 
-/** `unmarked`: how many of the 100 invoices had a wrong number that Akeed did not mark. */
-export interface Results { date: string | null; unmarked: number | null }
-
-/** results.json is filled in by hand, only after the final test, and always with the model that reads for our users. */
-export default function Page() { return <Accuracy {...(results as Results)} />; }
+export default function Page() { return <Accuracy {...result} />; }
 
 /** One square for each invoice of the test. */
-export function Accuracy({ date, unmarked }: Results) {
+export function Accuracy({ date, unmarked }: Result) {
   const say = useSay(), lang = useLang(), tested = date !== null && unmarked !== null;
-  const title = say('Wrong numbers that Akeed did not mark', 'أرقام خاطئة لم ينتبه إليها أكيد'), result = tested ? say(`In ${unmarked} of 100 invoices`, `في ${unmarked} من 100 فاتورة`) : say('To measure', 'لم يُقَس بعد');
+  const title = say('Wrong numbers that Akeed did not mark', 'أرقام خاطئة لم ينتبه إليها أكيد'), words = tested ? say('In ', 'في ') + ofHundred(lang, unmarked) : say('To measure', 'لم يُقَس بعد');
   return (
     <SiteFrame path="accuracy/" field={
       <section className="b-top">
@@ -31,8 +27,8 @@ export function Accuracy({ date, unmarked }: Results) {
     }>
       <section className="b-hundred">
         <h2 className="title">{title}</h2>
-        <p className="lead ak-soft">{result}</p>
-        <InvoiceDots kind="test" label={`${title}: ${result}`} groups={[{ kind: 'missed', count: unmarked ?? 0 }, { kind: tested ? 'right' : 'none', count: 100 - (unmarked ?? 0) }]} />
+        <p className="lead ak-soft">{words}</p>
+        <InvoiceDots kind="test" label={`${title}: ${words}`} groups={squares(unmarked)} />
         <p className="body"><b>{say('How we test:', 'كيف نختبر:')}</b> {say('with 100 computer-made public invoices, checked by script and reviewed with AI. It is a small test.', 'بـ100 فاتورة عامة مصنوعة بالكمبيوتر، فُحصت ببرنامج وراجعناها بمساعدة الذكاء الاصطناعي. إنه اختبار صغير.')} {say('Source:', 'المصدر:')} <a href="https://huggingface.co/datasets/KhalfounMehdi/arabic-latin-invoices-synthetic"><bdi dir="ltr">KhalfounMehdi, arabic-latin-invoices-synthetic</bdi></a>{say(', licence', '، برخصة')} <a href="https://creativecommons.org/licenses/by/4.0/"><bdi dir="ltr">CC BY 4.0</bdi></a>.</p>
       </section>
     </SiteFrame>
